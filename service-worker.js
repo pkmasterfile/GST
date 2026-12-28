@@ -8,7 +8,7 @@
  * Chart.js / Font Awesome updates still come through when online.
  */
 
-const CACHE_NAME = "gst-master-shell-v18";
+const CACHE_NAME = "gst-master-shell-v19";
 
 const APP_SHELL = [
   "./",
@@ -38,6 +38,12 @@ const APP_SHELL = [
   "./assets/js/gst-status.js",
   "./assets/js/reports.js",
   "./assets/icons/logo-icon.svg",
+  "./tools.html",
+  "./assets/css/tools.css",
+  "./assets/js/tools.js",
+  "./assets/js/tools/gstr1-json-excel.js",
+  "./assets/vendor/jszip.min.js",
+  "./assets/vendor/exceljs.min.js",
 ];
 
 // Note: since data now lives in Firestore (not IndexedDB), the app shell
