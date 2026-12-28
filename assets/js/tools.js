@@ -6,13 +6,13 @@ applyStoredTheme();
 const session = requireSession(["admin", "staff"]);
 initAppChrome(session);
 
-/* Pudhu tool add panna: assets/js/tools/ kulla oru file (mount(el) export pannanum),
-   apram keezha oru entry. */
+/* To add a tool: create a file in assets/js/tools/ that exports mount(el),
+   then add an entry below. */
 const TOOLS = [
   {
     id: "gstr1-json-excel",
     name: "GSTR-1 JSON → Excel",
-    desc: "12 month JSON / ZIP upload panni ore Excel",
+    desc: "Convert up to 12 months of returns into a single Excel workbook",
     icon: "fa-file-excel",
     load: () => import("./tools/gstr1-json-excel.js"),
   },
@@ -20,7 +20,7 @@ const TOOLS = [
 
 const boxes = document.getElementById("toolBoxes");
 const host = document.getElementById("toolHost");
-const mounted = new Map(); // tool id -> container (upload panna files appadiye irukkum)
+const mounted = new Map(); // tool id -> container (keeps uploaded files)
 
 for (const t of TOOLS) {
   const a = document.createElement("a");
@@ -49,7 +49,7 @@ async function show() {
       console.error(err);
       mounted.delete(tool.id);
       el.remove();
-      alert("Tool open aagala. Internet / file check panni marubadiyum try pannunga.");
+      alert("Unable to open the tool. Please check your connection and try again.");
       return;
     }
   }
