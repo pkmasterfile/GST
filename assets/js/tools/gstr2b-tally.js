@@ -1,33 +1,38 @@
-/* GSTR-2B (Excel / JSON) -> Tally purchase XML. Runs entirely in the browser. */
-function loadZip() {
-  if (window.JSZip) return Promise.resolve();
+/* GSTR-2B (Excel / JSON, several months) -> Tally XML. Runs entirely in the browser. */
+function lib(global, file) {
+  if (window[global]) return Promise.resolve();
   return new Promise((ok, fail) => {
     const s = document.createElement("script");
-    s.src = new URL("../../vendor/jszip.min.js", import.meta.url).href;
+    s.src = new URL("../../vendor/" + file, import.meta.url).href;
     s.onload = ok;
-    s.onerror = () => { s.remove(); fail(new Error("JSZip failed to load")); };
+    s.onerror = () => { s.remove(); fail(new Error(file + " load aagala")); };
     document.head.append(s);
   });
 }
 
 export async function mount(root) {
-await loadZip();
-root.innerHTML = `<details class="j2x-bar"><summary>Ledger settings</summary><div class="g2b-cfg" id="g2b-cfg"></div></details>
-<div class="j2x-bar">
- <label class="btn btn-sm btn-j2x-select mb-0"><i class="fa-solid fa-folder-open me-1"></i>Select GSTR-2B file<input id="g2b-f" type="file" accept=".xlsx,.json" hidden></label>
- <label class="btn btn-sm btn-j2x-clear mb-0"><i class="fa-solid fa-users me-1"></i>Upload Tally party list<input id="g2b-pl" type="file" accept=".xml,.xlsx,.csv" hidden></label>
- <button type="button" id="g2b-m" class="btn btn-sm btn-j2x-clear" disabled>Download ledger masters</button>
- <button type="button" id="g2b-v" class="btn btn-sm btn-j2x-excel" disabled>Download purchase vouchers</button>
+await lib("JSZip", "jszip.min.js");
+root.innerHTML = `<div class="j2x-bar">
+  <label class="btn btn-sm btn-j2x-select mb-0"><i class="fa-solid fa-folder-open me-1"></i>Select GSTR-2B Files<input id="g2b-f" type="file" accept=".xlsx,.json" multiple hidden></label>
+  <label class="btn btn-sm btn-j2x-clear mb-0">Upload Tally Party List<input id="g2b-pl" type="file" accept=".xml,.xlsx,.csv" hidden></label>
+  <span class="small text-muted-soft">You can select several months together.</span>
 </div>
+<div id="g2b-files" class="g2b-files"></div>
 <div id="g2b-msg" class="g2b-msg" role="status"></div>
-<p class="small opacity-75">Highlighted rows (reverse charge or ITC not available) are not selected by default.</p>
-<div class="g2b-scroll"><table id="g2b-t"></table></div>`;
+<div class="j2x-tally"><details><summary>Ledger settings</summary><div class="j2x-fields mt-3" id="g2b-cfg"></div></details></div>
+<div class="j2x-tally"><h5 class="font-display">Review Invoices</h5>
+  <div class="small text-muted-soft">Highlighted rows (reverse charge or ITC not available) are not selected by default.</div>
+  <div class="g2b-scroll"><table id="g2b-t"></table></div></div>
+<div class="j2x-tally d-flex gap-2 flex-wrap">
+  <button type="button" id="g2b-m" class="btn btn-sm btn-j2x-clear" disabled>Download Ledger Masters</button>
+  <button type="button" id="g2b-v" class="btn btn-sm btn-j2x-select" disabled>Download Purchase Vouchers</button>
+</div>`;
 
 const $=id=>root.querySelector('#g2b-'+id);
 const CFG={co:['Tally company name (blank = current)',''],pur:['Purchase ledger ({rate} adds the tax rate)','Purchase'],cg:['CGST ledger','Input CGST'],sg:['SGST ledger','Input SGST'],ig:['IGST ledger','Input IGST'],cs:['Cess ledger','Input Cess'],ro:['Round off ledger','Round Off'],ot:['Other charges ledger (difference over ₹1)','Other Charges']};
 const store={get(k){try{return localStorage.getItem('2b_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('2b_'+k,v)}catch(e){}}};
 for(const k in CFG){const l=document.createElement('label');l.textContent=CFG[k][0];const i=document.createElement('input');i.id='g2b-'+k;i.className='form-control form-control-sm';i.value=store.get(k)??CFG[k][1];i.onchange=()=>store.set(k,i.value);l.append(i);$('cfg').append(l)}
-let docs=[],names={},party={};
+let docs=[],files=[],names={},party={};
 try{party=JSON.parse(store.get('party'))||{}}catch(e){}
 const GS=/^\d{2}[A-Z0-9]{13}$/;
 async function readParty(f){
@@ -62,7 +67,7 @@ $('pl').onchange=async e=>{
   party={};const dup=[];
   for(const g of keys){const n=[...o[g]];party[g]=n[0];if(n.length>1)dup.push(g+': '+n.join(' | '))}
   store.set('party',JSON.stringify(party));apply();
-  $('msg').textContent=keys.length+' parties loaded. '+status()+(dup.length?'\nThese GSTINs have more than one ledger. Please check the selected name:\n'+dup.join('\n'):'');
+  $('msg').className='g2b-msg';$('msg').textContent=keys.length+' parties loaded. '+status()+(dup.length?'\nThese GSTINs have more than one ledger. Please check the selected name:\n'+dup.join('\n'):'');
  }catch(err){$('msg').textContent='Could not read the party list: '+err.message}
  e.target.value='';
 };
@@ -83,7 +88,8 @@ async function sheetsOf(file){
 const num=x=>Number(String(x??'').replace(/,/g,''))||0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ymd(s){s=String(s).trim();if(/^\d+(\.\d+)?$/.test(s))return new Date(Date.UTC(1899,11,30)+s*864e5).toISOString().slice(0,10).replace(/-/g,'');const p=s.split(/[-\/]/);return p.length==3?p[2]+p[1].padStart(2,'0')+p[0].padStart(2,'0'):''}
-function add(o){o.off=o.rcm||o.noitc;docs.push(o)}
+function add(o){o.off=o.rcm||o.noitc;o.sel=!o.off;parsed.push(o)}
+let parsed=[];
 async function readXlsx(file){
  const skipped=[];
  for(const rows of await sheetsOf(file)){
@@ -103,19 +109,57 @@ function readJson(j){
  (d.cdnr||[]).forEach(p=>p.nt.forEach(x=>one(p,x,x.ntnum,x.typ=='C'?'CN':'DN')));
  return ['b2ba','cdnra','impg','impgsez','isd','eco'].filter(k=>d[k]?.length);
 }
-$('f').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;docs=[];
- try{const sk=/json$/i.test(f.name)?readJson(JSON.parse(await f.text())):await readXlsx(f);
-  names={};apply();$('msg').textContent=docs.length+' documents loaded. '+(Object.keys(party).length?status():'')+''+(sk.length?'\nNot converted, please enter manually: '+sk.join(', '):'');
- }catch(err){$('msg').textContent='Could not read the file: '+err.message;draw()}
- e.target.value='';
-};
-function draw(){
- $('t').innerHTML='<tr><th>✓</th><th>Party ledger name in Tally</th><th>GSTIN</th><th>Type</th><th>Bill no</th><th>Date</th><th>Taxable</th><th>Tax</th><th>Total</th></tr>'+docs.map((d,i)=>`<tr class="${d.off?'w':''}"><td><input type="checkbox" data-i="${i}" ${d.off?'':'checked'}></td><td><input class="p" data-g="${d.gstin}" value="${esc(names[d.gstin])}"></td><td>${d.gstin}${party[d.gstin]?' ✔':''}</td><td>${d.kind}${d.rcm?' RCM':''}</td><td>${esc(d.no)}</td><td>${d.date.replace(/(....)(..)(..)/,'$3-$2-$1')}</td><td class="n">${d.tx.toFixed(2)}</td><td class="n">${(d.ig+d.cg+d.sg+d.cs).toFixed(2)}</td><td class="n">${d.val.toFixed(2)}</td></tr>`).join('');
- $('m').disabled=$('v').disabled=!docs.length;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const month=p=>/^(0[1-9]|1[0-2])\d{4}$/.test(p)?MON[+p.slice(0,2)-1]+' '+p.slice(2):'';
+const key=d=>[d.gstin,d.kind,String(d.no).toUpperCase(),d.date.slice(0,4)].join('|');
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='g2b-msg'+(bad?' err':'')};
+async function addFiles(list){
+  const notes=[];let failed=false;
+  for(const f of list){
+    try{
+      parsed=[];
+      let period,own,sk;
+      if(/json$/i.test(f.name)){
+        const j=JSON.parse((await f.text()).replace(/^\uFEFF/,''));sk=readJson(j);
+        period=(j.data||j).rtnprd||'';own=(j.data||j).gstin||'';
+      }else if(/xlsx$/i.test(f.name)){
+        sk=await readXlsx(f);
+        const m=/(?:^|[^0-9])((?:0[1-9]|1[0-2])20\d\d)_(\d{2}[A-Z0-9]{13})/i.exec(f.name)||[];
+        period=m[1]||'';own=(m[2]||'').toUpperCase();
+      }else throw Error('Select a GSTR-2B Excel or JSON file');
+      const label=month(period)||f.name;
+      if(!parsed.length&&!sk.length)throw Error('No GSTR-2B invoices were found in this file');
+      if(files.some(x=>x.name===f.name||(period&&x.period===period)))throw Error(label+' is already loaded. Remove it first to replace it.');
+      const other=files.find(x=>x.own&&own&&x.own!==own);
+      if(other)throw Error('GSTIN mismatch. This file belongs to '+own+'; earlier files belong to '+other.own+'.');
+      const seen=new Set(docs.map(key));
+      const fresh=parsed.filter(d=>!seen.has(key(d)));
+      const id=Symbol();fresh.forEach(d=>{d.file=id;d.month=month(period)});
+      docs.push(...fresh);files.push({id,name:f.name,period,own,count:fresh.length});
+      if(fresh.length<parsed.length)notes.push(label+': '+(parsed.length-fresh.length)+' duplicate document(s) skipped.');
+      if(sk.length)notes.push(label+': not converted, please enter manually: '+sk.join(', '));
+    }catch(err){failed=true;notes.push(f.name+': '+err.message)}
+  }
+  docs.sort((a,b)=>a.date.localeCompare(b.date));
+  apply();
+  say([docs.length?docs.length+' documents from '+files.length+' file(s). '+(Object.keys(party).length?status():''):'',...notes].filter(Boolean).join('\n'),failed);
 }
-$('t').onchange=e=>{const g=e.target.dataset.g;if(!g)return;names[g]=e.target.value.trim();if(party[g]){party[g]=names[g];store.set('party',JSON.stringify(party))}store.set(g,names[g]);root.querySelectorAll(`[data-g="${g}"]`).forEach(x=>x.value=names[g])};
-const sel=()=>[...root.querySelectorAll('[data-i]:checked')].map(x=>docs[x.dataset.i]);
+$('f').onchange=e=>{const l=[...e.target.files];e.target.value='';addFiles(l)};
+function chips(){
+  $('files').textContent='';
+  for(const f of files){
+    const c=document.createElement('span');c.className='g2b-chip';c.textContent=(month(f.period)||f.name)+' · '+f.count;c.title=f.name;
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+f.name);
+    x.onclick=()=>{files=files.filter(y=>y!==f);docs=docs.filter(d=>d.file!==f.id);draw();say(docs.length+' documents from '+files.length+' file(s).')};
+    c.append(x);$('files').append(c);
+  }
+}
+function draw(){
+ $('t').innerHTML='<tr><th><input type="checkbox" data-all aria-label="Select all"></th><th>Month</th><th>Party ledger name in Tally</th><th>GSTIN</th><th>Type</th><th>Bill no</th><th>Date</th><th>Taxable</th><th>Tax</th><th>Total</th></tr>'+docs.map((d,i)=>`<tr class="${d.off?'w':''}"><td><input type="checkbox" data-i="${i}" ${d.sel?'checked':''}></td><td>${d.month}</td><td><input class="p" data-g="${d.gstin}" value="${esc(names[d.gstin])}"></td><td>${d.gstin}${party[d.gstin]?' ✔':''}</td><td>${d.kind}${d.rcm?' RCM':''}</td><td>${esc(d.no)}</td><td>${d.date.replace(/(....)(..)(..)/,'$3-$2-$1')}</td><td class="n">${d.tx.toFixed(2)}</td><td class="n">${(d.ig+d.cg+d.sg+d.cs).toFixed(2)}</td><td class="n">${d.val.toFixed(2)}</td></tr>`).join('');
+ $('m').disabled=$('v').disabled=!docs.length;chips();
+}
+$('t').onchange=e=>{if(e.target.dataset.i!=null){docs[e.target.dataset.i].sel=e.target.checked;return}if(e.target.dataset.all!=null){docs.forEach(d=>d.sel=e.target.checked&&!d.off);draw();return}const g=e.target.dataset.g;if(!g)return;names[g]=e.target.value.trim();if(party[g]){party[g]=names[g];store.set('party',JSON.stringify(party))}store.set(g,names[g]);root.querySelectorAll(`[data-g="${g}"]`).forEach(x=>x.value=names[g])};
+const sel=()=>docs.filter(d=>d.sel);
 const rate=d=>{if(!d.tx)return 0;const r=(d.ig+d.cg+d.sg)/d.tx*100;return [0,.25,3,5,12,18,28,40].find(s=>Math.abs(s-r)<.1)??'Mixed'};
 function lines(d){
  const P=Math.round,l=[[$('pur').value.replace('{rate}',rate(d)),P(d.tx*100)]];
@@ -131,6 +175,7 @@ function save(report,body,file){
 }
 const msgw=x=>`<TALLYMESSAGE xmlns:UDF="TallyUDF">${x}</TALLYMESSAGE>`;
 $('m').onclick=()=>{
+  if(!sel().length)return say('Select at least one invoice.',true);
  const L=new Map();
  for(const d of sel()){
   if(!party[d.gstin])L.set(names[d.gstin],['Sundry Creditors',`<ISBILLWISEON>Yes</ISBILLWISEON><PARTYGSTIN>${d.gstin}</PARTYGSTIN><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE><COUNTRYOFRESIDENCE>India</COUNTRYOFRESIDENCE>`]);
@@ -139,12 +184,15 @@ $('m').onclick=()=>{
  save('All Masters',[...L].map(([n,[g,extra]])=>msgw(`<LEDGER NAME="${esc(n)}" ACTION="Create"><NAME.LIST><NAME>${esc(n)}</NAME></NAME.LIST><PARENT>${g}</PARENT>${extra}</LEDGER>`)).join(''),'tally_ledgers.xml');
 };
 $('v').onclick=()=>{
- const list=sel(),bad=list.filter(d=>!d.date||!names[d.gstin]);
- if(bad.length){$('msg').textContent='Missing date or party name for: '+bad.map(d=>d.no).join(', ');return}
+ const list=sel();if(!list.length)return say('Select at least one invoice.',true);
+  const bad=list.filter(d=>!d.date||!names[d.gstin]);
+ if(bad.length)return say('Missing date or party name for: '+bad.map(d=>d.no).join(', '),true);
  save('Vouchers',list.map(d=>{
   const cn=d.kind=='CN',type=cn?'Debit Note':'Purchase',party=esc(names[d.gstin]),amt=Math.round(d.val*100);
   const entry=(n,p,debit,isParty)=>{const a=((debit?-p:p)/100).toFixed(2);return `<ALLLEDGERENTRIES.LIST><LEDGERNAME>${n}</LEDGERNAME><ISDEEMEDPOSITIVE>${debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${isParty?'Yes':'No'}</ISPARTYLEDGER><AMOUNT>${a}</AMOUNT>${isParty?`<BILLALLOCATIONS.LIST><NAME>${esc(d.no)}</NAME><BILLTYPE>${cn?'Agst Ref':'New Ref'}</BILLTYPE><AMOUNT>${a}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`};
   return msgw(`<VOUCHER VCHTYPE="${type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><DATE>${d.date}</DATE><EFFECTIVEDATE>${d.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${type}</VOUCHERTYPENAME><REFERENCE>${esc(d.no)}</REFERENCE><REFERENCEDATE>${d.date}</REFERENCEDATE><PARTYLEDGERNAME>${party}</PARTYLEDGERNAME><PARTYGSTIN>${d.gstin}</PARTYGSTIN><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><NARRATION>GSTR-2B ${esc(d.no)}</NARRATION>`+entry(party,amt,cn,true)+lines(d).map(([n,p])=>entry(esc(n),p,!cn,false)).join('')+'</VOUCHER>');
  }).join(''),'tally_purchase.xml');
 };
+
+draw();
 }

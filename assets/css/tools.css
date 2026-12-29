@@ -26,3 +26,16 @@
 .j2x-fields label { font-size: .8rem; }
 .j2x-party { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; margin-bottom: 6px; font-size: .82rem; }
 .btn-j2x-select:disabled { background: #1f3a5f; color: #fff; opacity: .45; }
+.g2b-files { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.g2b-chip { border: 1px solid #217346; background: color-mix(in srgb, #217346 9%, var(--surface)); border-radius: 20px; padding: 3px 6px 3px 12px; font-size: .82rem; }
+.g2b-chip button { border: 0; background: none; color: #b3261e; font-weight: 700; margin-left: 4px; }
+.g2b-msg { white-space: pre-line; padding: 10px 12px; border-radius: 6px; font-size: 14px; background: #eef7ee; color: #1b5e20; border: 1px solid #b7dcb9; }
+.g2b-msg:empty { display: none; }
+.g2b-msg.err { background: #fdecea; color: #8a1c13; border-color: #f3b4ae; }
+.g2b-scroll { overflow: auto; max-height: 60vh; margin-top: 12px; }
+.g2b-scroll table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.g2b-scroll th { position: sticky; top: 0; background: #1f3a5f; color: #fff; font-weight: 600; }
+.g2b-scroll th, .g2b-scroll td { border-bottom: 1px solid var(--border); padding: 7px 8px; text-align: left; white-space: nowrap; }
+.g2b-scroll td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.g2b-scroll tr.w { background: color-mix(in srgb, #e0a526 18%, transparent); }
+.g2b-scroll td input.p { width: 240px; }

@@ -10,6 +10,13 @@ initAppChrome(session);
    then add an entry below. */
 const TOOLS = [
   {
+    id: "gstr2b-tally",
+    name: "GSTR-2B → Tally",
+    desc: "Create purchase vouchers in Tally from GSTR-2B",
+    icon: "fa-file-import",
+    load: () => import("./tools/gstr2b-tally.js"),
+  },
+  {
     id: "gstr1-json-excel",
     name: "GSTR-1 JSON → Excel",
     desc: "Convert up to 12 months of returns into a single Excel workbook",
