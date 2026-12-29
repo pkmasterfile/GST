@@ -17,11 +17,13 @@ root.innerHTML = `<div class="j2x-bar">
   <label class="btn btn-sm btn-j2x-clear mb-0">Upload Tally Party List<input id="g2b-pl" type="file" accept=".xml,.xlsx,.csv" hidden></label>
   <span class="small text-muted-soft">You can select several months together.</span>
 </div>
+<label class="d-flex align-items-center gap-2 small mb-2">Voucher date
+  <select id="g2b-dm" class="form-select form-select-sm w-auto"><option value="2b">As per GSTR-2B month</option><option value="bill">As per bill date</option></select></label>
 <div id="g2b-files" class="g2b-files"></div>
 <div id="g2b-msg" class="g2b-msg" role="status"></div>
 <div class="j2x-tally"><details><summary>Ledger settings</summary><div class="j2x-fields mt-3" id="g2b-cfg"></div></details></div>
 <div class="j2x-tally"><h5 class="font-display">Review Invoices</h5>
-  <div class="small text-muted-soft">Highlighted rows (reverse charge or ITC not available) are not selected by default.</div>
+  <div class="small text-muted-soft">Highlighted rows are reverse charge (RCM) or ITC not available. ITC not available rows are not selected by default. RCM rows use the separate RCM ledgers.</div>
   <div class="g2b-scroll"><table id="g2b-t"></table></div></div>
 <div class="j2x-tally d-flex gap-2 flex-wrap">
   <button type="button" id="g2b-m" class="btn btn-sm btn-j2x-clear" disabled>Download Ledger Masters</button>
@@ -29,7 +31,7 @@ root.innerHTML = `<div class="j2x-bar">
 </div>`;
 
 const $=id=>root.querySelector('#g2b-'+id);
-const CFG={co:['Tally company name (blank = current)',''],pur:['Purchase ledger ({rate} adds the tax rate)','Purchase'],cg:['CGST ledger','Input CGST'],sg:['SGST ledger','Input SGST'],ig:['IGST ledger','Input IGST'],cs:['Cess ledger','Input Cess'],ro:['Round off ledger','Round Off'],ot:['Other charges ledger (difference over ₹1)','Other Charges']};
+const CFG={co:['Tally company name (blank = current)',''],pur:['Purchase ledger ({rate} adds the tax rate)','Purchase'],cg:['CGST ledger','Input CGST'],sg:['SGST ledger','Input SGST'],ig:['IGST ledger','Input IGST'],cs:['Cess ledger','Input Cess'],rcg:['RCM input CGST ledger','CGST RCM Input'],rsg:['RCM input SGST ledger','SGST RCM Input'],rig:['RCM input IGST ledger','IGST RCM Input'],rcs:['RCM input Cess ledger','Cess RCM Input'],pcg:['RCM CGST payable ledger','CGST RCM Payable'],psg:['RCM SGST payable ledger','SGST RCM Payable'],pig:['RCM IGST payable ledger','IGST RCM Payable'],pcs:['RCM Cess payable ledger','Cess RCM Payable'],ro:['Round off ledger','Round Off'],ot:['Other charges ledger (difference over ₹1)','Other Charges']};
 const store={get(k){try{return localStorage.getItem('2b_'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('2b_'+k,v)}catch(e){}}};
 for(const k in CFG){const l=document.createElement('label');l.textContent=CFG[k][0];const i=document.createElement('input');i.id='g2b-'+k;i.className='form-control form-control-sm';i.value=store.get(k)??CFG[k][1];i.onchange=()=>store.set(k,i.value);l.append(i);$('cfg').append(l)}
 let docs=[],files=[],names={},party={};
@@ -88,7 +90,7 @@ async function sheetsOf(file){
 const num=x=>Number(String(x??'').replace(/,/g,''))||0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ymd(s){s=String(s).trim();if(/^\d+(\.\d+)?$/.test(s))return new Date(Date.UTC(1899,11,30)+s*864e5).toISOString().slice(0,10).replace(/-/g,'');const p=s.split(/[-\/]/);return p.length==3?p[2]+p[1].padStart(2,'0')+p[0].padStart(2,'0'):''}
-function add(o){o.off=o.rcm||o.noitc;o.sel=!o.off;parsed.push(o)}
+function add(o){o.off=o.noitc;o.sel=!o.off;parsed.push(o)}
 let parsed=[];
 async function readXlsx(file){
  const skipped=[];
@@ -134,7 +136,7 @@ async function addFiles(list){
       if(other)throw Error('GSTIN mismatch. This file belongs to '+own+'; earlier files belong to '+other.own+'.');
       const seen=new Set(docs.map(key));
       const fresh=parsed.filter(d=>!seen.has(key(d)));
-      const id=Symbol();fresh.forEach(d=>{d.file=id;d.month=month(period)});
+      const id=Symbol();fresh.forEach(d=>{d.file=id;d.month=month(period);d.period=month(period)?period:''});
       docs.push(...fresh);files.push({id,name:f.name,period,own,count:fresh.length});
       if(fresh.length<parsed.length)notes.push(label+': '+(parsed.length-fresh.length)+' duplicate document(s) skipped.');
       if(sk.length)notes.push(label+': not converted, please enter manually: '+sk.join(', '));
@@ -154,18 +156,37 @@ function chips(){
     c.append(x);$('files').append(c);
   }
 }
+// Bill from an earlier month is entered on the 1st of its GSTR-2B month
+const vdate=d=>{
+  if($('dm').value!=='2b'||!d.period||!d.date)return d.date;
+  const m=d.period.slice(2)+d.period.slice(0,2);
+  return d.date.slice(0,6)===m?d.date:m+'01';
+};
+$('dm').onchange=()=>draw();
+const dmy=x=>x.replace(/(....)(..)(..)/,'$3-$2-$1');
 function draw(){
- $('t').innerHTML='<tr><th><input type="checkbox" data-all aria-label="Select all"></th><th>Month</th><th>Party ledger name in Tally</th><th>GSTIN</th><th>Type</th><th>Bill no</th><th>Date</th><th>Taxable</th><th>Tax</th><th>Total</th></tr>'+docs.map((d,i)=>`<tr class="${d.off?'w':''}"><td><input type="checkbox" data-i="${i}" ${d.sel?'checked':''}></td><td>${d.month}</td><td><input class="p" data-g="${d.gstin}" value="${esc(names[d.gstin])}"></td><td>${d.gstin}${party[d.gstin]?' ✔':''}</td><td>${d.kind}${d.rcm?' RCM':''}</td><td>${esc(d.no)}</td><td>${d.date.replace(/(....)(..)(..)/,'$3-$2-$1')}</td><td class="n">${d.tx.toFixed(2)}</td><td class="n">${(d.ig+d.cg+d.sg+d.cs).toFixed(2)}</td><td class="n">${d.val.toFixed(2)}</td></tr>`).join('');
+ $('t').innerHTML='<tr><th><input type="checkbox" data-all aria-label="Select all"></th><th>Month</th><th>Party ledger name in Tally</th><th>GSTIN</th><th>Type</th><th>Bill no</th><th>Bill date</th><th>Voucher date</th><th>Taxable</th><th>Tax</th><th>Total</th></tr>'+docs.map((d,i)=>`<tr class="${d.off||d.rcm?'w':''}"><td><input type="checkbox" data-i="${i}" ${d.sel?'checked':''}></td><td>${d.month}</td><td><input class="p" data-g="${d.gstin}" value="${esc(names[d.gstin])}"></td><td>${d.gstin}${party[d.gstin]?' ✔':''}</td><td>${d.kind}${d.rcm?' RCM':''}</td><td>${esc(d.no)}</td><td>${dmy(d.date)}</td><td>${dmy(vdate(d))}</td><td class="n">${d.tx.toFixed(2)}</td><td class="n">${(d.ig+d.cg+d.sg+d.cs).toFixed(2)}</td><td class="n">${d.val.toFixed(2)}</td></tr>`).join('');
  $('m').disabled=$('v').disabled=!docs.length;chips();
 }
 $('t').onchange=e=>{if(e.target.dataset.i!=null){docs[e.target.dataset.i].sel=e.target.checked;return}if(e.target.dataset.all!=null){docs.forEach(d=>d.sel=e.target.checked&&!d.off);draw();return}const g=e.target.dataset.g;if(!g)return;names[g]=e.target.value.trim();if(party[g]){party[g]=names[g];store.set('party',JSON.stringify(party))}store.set(g,names[g]);root.querySelectorAll(`[data-g="${g}"]`).forEach(x=>x.value=names[g])};
 const sel=()=>docs.filter(d=>d.sel);
 const rate=d=>{if(!d.tx)return 0;const r=(d.ig+d.cg+d.sg)/d.tx*100;return [0,.25,3,5,12,18,28,40].find(s=>Math.abs(s-r)<.1)??'Mixed'};
+// Some suppliers show the RCM invoice value with tax, some without
+function supplierPaise(d){
+  const val=Math.round(d.val*100);
+  if(!d.rcm)return val;
+  const tax=['cg','sg','ig','cs'].reduce((a,k)=>a+Math.round(d[k]*100),0);
+  return Math.abs(val-Math.round(d.tx*100)-tax)<=100?val-tax:val;
+}
 function lines(d){
  const P=Math.round,l=[[$('pur').value.replace('{rate}',rate(d)),P(d.tx*100)]];
- for(const k of ['cg','sg','ig','cs'])if(d[k])l.push([$(k).value,P(d[k]*100)]);
- const diff=P(d.val*100)-l.reduce((a,x)=>a+x[1],0);
- if(diff)l.push([$(Math.abs(diff)<=100?'ro':'ot').value,diff]);
+ // reverse charge: tax is paid by us, so the supplier is credited without it
+  for(const k of ['cg','sg','ig','cs'])if(d[k])l.push([$(d.rcm?'r'+k:k).value,P(d[k]*100)]);
+  // RCM input tax is balanced by the payable lines, so it is not part of the supplier amount
+ const own=d.rcm?[l[0]]:l;
+ const diff=supplierPaise(d)-own.reduce((a,x)=>a+x[1],0);
+  if(diff)l.push([$(Math.abs(diff)<=100?'ro':'ot').value,diff]);
+  if(d.rcm)for(const k of ['cg','sg','ig','cs'])if(d[k])l.push([$('p'+k).value,-P(d[k]*100),'payable']);
  return l;
 }
 function save(report,body,file){
@@ -179,7 +200,7 @@ $('m').onclick=()=>{
  const L=new Map();
  for(const d of sel()){
   if(!party[d.gstin])L.set(names[d.gstin],['Sundry Creditors',`<ISBILLWISEON>Yes</ISBILLWISEON><PARTYGSTIN>${d.gstin}</PARTYGSTIN><GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE><COUNTRYOFRESIDENCE>India</COUNTRYOFRESIDENCE>`]);
-  lines(d).forEach(([n])=>{const tax=['cg','sg','ig','cs'].some(k=>$(k).value==n);L.set(n,[tax?'Duties &amp; Taxes':n==$('ro').value||n==$('ot').value?'Indirect Expenses':'Purchase Accounts',''])});
+  lines(d).forEach(([n])=>{const tax=['cg','sg','ig','cs'].some(k=>[k,'r'+k,'p'+k].some(id=>$(id).value==n));L.set(n,[tax?'Duties &amp; Taxes':n==$('ro').value||n==$('ot').value?'Indirect Expenses':'Purchase Accounts',''])});
  }
  save('All Masters',[...L].map(([n,[g,extra]])=>msgw(`<LEDGER NAME="${esc(n)}" ACTION="Create"><NAME.LIST><NAME>${esc(n)}</NAME></NAME.LIST><PARENT>${g}</PARENT>${extra}</LEDGER>`)).join(''),'tally_ledgers.xml');
 };
@@ -188,9 +209,9 @@ $('v').onclick=()=>{
   const bad=list.filter(d=>!d.date||!names[d.gstin]);
  if(bad.length)return say('Missing date or party name for: '+bad.map(d=>d.no).join(', '),true);
  save('Vouchers',list.map(d=>{
-  const cn=d.kind=='CN',type=cn?'Debit Note':'Purchase',party=esc(names[d.gstin]),amt=Math.round(d.val*100);
+  const cn=d.kind=='CN',type=cn?'Debit Note':'Purchase',party=esc(names[d.gstin]),amt=supplierPaise(d);
   const entry=(n,p,debit,isParty)=>{const a=((debit?-p:p)/100).toFixed(2);return `<ALLLEDGERENTRIES.LIST><LEDGERNAME>${n}</LEDGERNAME><ISDEEMEDPOSITIVE>${debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${isParty?'Yes':'No'}</ISPARTYLEDGER><AMOUNT>${a}</AMOUNT>${isParty?`<BILLALLOCATIONS.LIST><NAME>${esc(d.no)}</NAME><BILLTYPE>${cn?'Agst Ref':'New Ref'}</BILLTYPE><AMOUNT>${a}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`};
-  return msgw(`<VOUCHER VCHTYPE="${type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><DATE>${d.date}</DATE><EFFECTIVEDATE>${d.date}</EFFECTIVEDATE><VOUCHERTYPENAME>${type}</VOUCHERTYPENAME><REFERENCE>${esc(d.no)}</REFERENCE><REFERENCEDATE>${d.date}</REFERENCEDATE><PARTYLEDGERNAME>${party}</PARTYLEDGERNAME><PARTYGSTIN>${d.gstin}</PARTYGSTIN><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><NARRATION>GSTR-2B ${esc(d.no)}</NARRATION>`+entry(party,amt,cn,true)+lines(d).map(([n,p])=>entry(esc(n),p,!cn,false)).join('')+'</VOUCHER>');
+  return msgw(`<VOUCHER VCHTYPE="${type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><DATE>${vdate(d)}</DATE><EFFECTIVEDATE>${vdate(d)}</EFFECTIVEDATE><VOUCHERTYPENAME>${type}</VOUCHERTYPENAME><REFERENCE>${esc(d.no)}</REFERENCE><REFERENCEDATE>${d.date}</REFERENCEDATE><PARTYLEDGERNAME>${party}</PARTYLEDGERNAME><PARTYGSTIN>${d.gstin}</PARTYGSTIN><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><NARRATION>GSTR-2B ${esc(d.no)}</NARRATION>`+entry(party,amt,cn,true)+lines(d).map(([n,p,t])=>t?entry(esc(n),-p,cn,false):entry(esc(n),p,!cn,false)).join('')+'</VOUCHER>');
  }).join(''),'tally_purchase.xml');
 };
 
