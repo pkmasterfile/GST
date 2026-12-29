@@ -30,6 +30,8 @@ root.innerHTML = `<div class="j2x-bar">
   <div id="j2x-parties"></div>
   <datalist id="j2x-names"></datalist>
   <div class="small text-muted-soft my-2" id="j2x-tnote"></div>
+  <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="j2x-alsofix">Also create Sales, Tax and Round Off ledgers (only if they are not in Tally)</label>
+  <button type="button" id="j2x-ldl" class="btn btn-sm btn-j2x-clear">Download Ledger XML</button>
   <button type="button" id="j2x-tdl" class="btn btn-sm btn-j2x-select">Download Tally JSON</button>
 </div>`;
 const MN=['April','May','June','July','August','September','October','November','December','January','February','March'];
@@ -117,7 +119,7 @@ const ctins=()=>[...new Set(allJsons().flatMap(j=>A(j.b2b).map(p=>p.ctin)))];
 function renderTally(){
   const list=ctins();
   $('tally').classList.toggle('d-none',!Object.keys(data).length);
-  $('tdl').disabled=!list.length;
+  $('tdl').disabled=$('ldl').disabled=!list.length;
   $('parties').textContent='';
   for(const c of list){
     const l=document.createElement('label');l.className='j2x-party';
@@ -139,22 +141,56 @@ $('daybook').onchange=async e=>{
     // Group Summary export: ledger names only (no GSTIN), so offer them as a pick list
     if(j.dspaccbody){
       const names=[...new Set(A(j.dspaccbody.dspaccline).map(x=>x.dspaccname?.dspdispname).filter(Boolean))];
+      names.forEach(n=>known.add(norm(n)));
       $('names').replaceChildren(...names.map(n=>new Option(n)));
       return msg(`${names.length} ledger name(s) loaded. Click a party name box and choose the matching name.`,'good');
     }
     const vs=j.tallymessage;
     if(!Array.isArray(vs))throw 0;
+    for(const v of vs){
+      if(v.metadata?.type==='Ledger')known.add(norm(v.metadata.name||v.name||''));
+      for(const e of A(v.allledgerentries))known.add(norm(e.ledgername));
+    }
     // Match on GSTIN when present, else on PAN (characters 3-12 of the GSTIN)
     const found={};
     for(const c of ctins()){
       const names=key=>[...new Set(vs.filter(v=>(v[key[0]]||'').toUpperCase()===key[1]).map(v=>v.partyledgername).filter(Boolean))];
-      let n=names(['partygstin',c]);
+      // Masters export: a ledger record that carries this GSTIN anywhere inside it
+      let n=[...new Set(vs.filter(v=>v.metadata?.type==='Ledger'&&JSON.stringify(v).toUpperCase().includes('"'+c+'"')).map(v=>v.metadata.name||v.name).filter(Boolean))];
+      if(!n.length)n=names(['partygstin',c]);
       if(!n.length)n=names(['consigneepinnumber',c.slice(2,12)]);
       if(n.length===1)found[c]=n[0];
     }
     Object.assign(parties,found);store('j2x_parties',parties);renderTally();
     msg(`Filled ${Object.keys(found).length} of ${ctins().length} party names. Please verify them.`,'good');
   }catch{msg('Unsupported file. Upload a Tally Day Book or Group Summary JSON export.')}
+};
+const known=new Set();
+const norm=n=>String(n).replace(/\s+/g,' ').trim().toLowerCase();
+const xml=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('ldl').onclick=()=>{
+  $('msg').textContent='';
+  const missing=ctins().filter(c=>!parties[c]);
+  if(missing.length)return msg('Enter the party ledger name for: '+missing.join(', '));
+  const out=new Map();
+  const tag=(k,v)=>`<${k}>${xml(v)}</${k}>`;
+  const add=(name,parent,extra='')=>{if(name&&!known.has(norm(name)))out.set(name,`<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="${xml(name)}" ACTION="Create"><NAME.LIST>${tag('NAME',name)}</NAME.LIST>${tag('PARENT',parent)}${extra}</LEDGER></TALLYMESSAGE>`)};
+  for(const c of ctins()){
+    const state=STATES[c.slice(0,2)]||'';
+    add(parties[c],'Sundry Debtors',tag('ISBILLWISEON','Yes')+tag('COUNTRYOFRESIDENCE','India')+tag('LEDSTATENAME',state)+tag('PARTYGSTIN',c)+tag('GSTREGISTRATIONTYPE','Regular')+tag('INCOMETAXNUMBER',c.slice(2,12))
+      +`<LEDGSTREGDETAILS.LIST>${tag('APPLICABLEFROM','20170701')}${tag('GSTREGISTRATIONTYPE','Regular')}${tag('GSTIN',c)}${tag('PLACEOFSUPPLY',state)}</LEDGSTREGDETAILS.LIST>`
+      +`<LEDMAILINGDETAILS.LIST>${tag('APPLICABLEFROM','20170701')}${tag('MAILINGNAME',parties[c])}${tag('STATE',state)}${tag('COUNTRY','India')}</LEDMAILINGDETAILS.LIST>`);
+  }
+  if($('alsofix').checked){
+    add(led.sales,'Sales Accounts');
+    const used=new Set(vouchers().flatMap(v=>v.allledgerentries.map(e=>e.ledgername)));
+    for(const k of ['cgst','sgst','igst','cess'])if(used.has(led[k]))add(led[k],'Duties & Taxes',tag('TAXTYPE','GST'));
+    if(used.has(led.round))add(led.round,'Indirect Expenses');
+  }
+  if(!out.size)return msg('All these ledgers already exist in the Tally file you loaded.','good');
+  const x=`<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME></REQUESTDESC><REQUESTDATA>${[...out.values()].join('')}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/xml'}));a.download=`Tally Ledgers ${gstin}.xml`;a.click();
+  msg(`Ledger XML downloaded: ${[...out.keys()].join(', ')}`,'good');
 };
 const paise=x=>Math.round(num(x)*100);
 function vouchers(){
