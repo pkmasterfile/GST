@@ -27,6 +27,10 @@ root.innerHTML = `<div class="j2x-bar">
     <strong>Party ledger names (as in Tally)</strong>
     <label class="btn btn-sm btn-j2x-clear mb-0">Load names from Tally JSON<input id="j2x-daybook" type="file" accept=".json" hidden></label>
   </div>
+  <div class="d-flex gap-2 flex-wrap mb-2">
+    <button type="button" id="j2x-tpl" class="btn btn-sm btn-j2x-clear">Download Party List Excel</button>
+    <label class="btn btn-sm btn-j2x-clear mb-0">Upload Party List Excel<input id="j2x-plist" type="file" accept=".xlsx" hidden></label>
+  </div>
   <div id="j2x-parties"></div>
   <datalist id="j2x-names"></datalist>
   <div class="small text-muted-soft my-2" id="j2x-tnote"></div>
@@ -119,7 +123,7 @@ const ctins=()=>[...new Set(allJsons().flatMap(j=>A(j.b2b).map(p=>p.ctin)))];
 function renderTally(){
   const list=ctins();
   $('tally').classList.toggle('d-none',!Object.keys(data).length);
-  $('tdl').disabled=$('ldl').disabled=!list.length;
+  $('tdl').disabled=$('ldl').disabled=$('tpl').disabled=!list.length;
   $('parties').textContent='';
   for(const c of list){
     const l=document.createElement('label');l.className='j2x-party';
@@ -191,6 +195,37 @@ $('ldl').onclick=()=>{
   const x=`<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME></REQUESTDESC><REQUESTDATA>${[...out.values()].join('')}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/xml'}));a.download=`Tally Ledgers ${gstin}.xml`;a.click();
   msg(`Ledger XML downloaded: ${[...out.keys()].join(', ')}`,'good');
+};
+$('tpl').onclick=async()=>{
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Parties');
+  ws.columns=[{header:'GSTIN',width:22},{header:'Party Name',width:70}];
+  ws.getRow(1).font={bold:true};
+  // every saved party plus the ones in the files now loaded
+  for(const c of [...new Set([...ctins(),...Object.keys(parties)])])ws.addRow([c,parties[c]||'']);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download='Party List.xlsx';a.click();
+};
+$('plist').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('msg').textContent='';
+  try{
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    const GS=/^\d{2}[A-Z0-9]{13}$/;let count=0;
+    wb.eachSheet(ws=>{
+      let col=0;
+      ws.eachRow(row=>{
+        const cells=[];row.eachCell((c,n)=>cells[n]=String(c.text??'').trim());
+        const g=cells.find(v=>v&&GS.test(v.toUpperCase()));
+        if(!g){const i=cells.findIndex(v=>v&&/name|party|ledger|customer/i.test(v)&&!/gst/i.test(v));if(i>0)col=i;return}
+        const name=col?cells[col]:cells.find(v=>v&&v!==g&&/[a-z]{2}/i.test(v));
+        if(name){parties[g.toUpperCase()]=name;count++}
+      });
+    });
+    if(!count)return msg('No GSTIN with a party name was found in this Excel file.');
+    store('j2x_parties',parties);renderTally();
+    const left=ctins().filter(c=>!parties[c]);
+    msg(`${count} party name(s) loaded.`+(left.length?' Name still needed for: '+left.join(', '):''),'good');
+  }catch{msg('Unable to read this file. Upload an .xlsx Excel file.')}
 };
 const paise=x=>Math.round(num(x)*100);
 function vouchers(){
