@@ -42,7 +42,6 @@ const APP_SHELL = [
   "./assets/css/tools.css",
   "./assets/js/tools.js",
   "./assets/js/tools/gstr1-json-excel.js",
-  "./assets/js/tools/gstr2b-tally.js",
   "./assets/vendor/jszip.min.js",
   "./assets/vendor/exceljs.min.js",
 ];

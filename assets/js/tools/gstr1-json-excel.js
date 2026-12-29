@@ -19,7 +19,18 @@ root.innerHTML = `<div class="j2x-bar">
   <button type="button" id="j2x-clr" class="btn btn-sm btn-j2x-clear">Clear</button>
 </div>
 <div id="j2x-msg" class="j2x-msg"></div>
-<div id="j2x-grid" class="j2x-grid"></div>`;
+<div id="j2x-grid" class="j2x-grid"></div>
+<div id="j2x-tally" class="j2x-tally d-none">
+  <h5 class="font-display">Tally Export (B2B Sales)</h5>
+  <div class="j2x-fields" id="j2x-ledgers"></div>
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-2">
+    <strong>Party ledger names (as in Tally)</strong>
+    <label class="btn btn-sm btn-j2x-clear mb-0">Fill names from Tally DayBook JSON<input id="j2x-daybook" type="file" accept=".json" hidden></label>
+  </div>
+  <div id="j2x-parties"></div>
+  <div class="small text-muted-soft my-2" id="j2x-tnote"></div>
+  <button type="button" id="j2x-tdl" class="btn btn-sm btn-j2x-select">Download Tally JSON</button>
+</div>`;
 const MN=['April','May','June','July','August','September','October','November','December','January','February','March'];
 const $=id=>root.querySelector('#j2x-'+id);
 let data={},gstin=null;   // data[slot]={name,jsons:[]}
@@ -83,10 +94,94 @@ function draw(){
   });
   const n=Object.keys(data).length;
   $('go').disabled=!n;$('fy').disabled=!!n;
+  renderTally();
   $('go').textContent=n?`Download Excel (${n} ${n>1?'months':'month'})`:'Download Excel';
 }
 window.ondragover=window.ondrop=e=>e.preventDefault();
 $('bulk').onchange=e=>{add([...e.target.files]);e.target.value=''};
+
+/* ---------- Tally JSON (B2B sales, accounting voucher) ---------- */
+const STATES={'01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh','05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh','10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur','15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal','20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh','24':'Gujarat','26':'Dadra & Nagar Haveli and Daman & Diu','27':'Maharashtra','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala','33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar Islands','36':'Telangana','37':'Andhra Pradesh','38':'Ladakh'};
+const LEDGERS=[['sales','Sales ledger','Sales'],['cgst','CGST ledger','CGST OUTPUT'],['sgst','SGST ledger','SGST OUTPUT'],['igst','IGST ledger','IGST OUTPUT'],['cess','Cess ledger','CESS OUTPUT'],['round','Round off ledger','Round Off']];
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify(v))}catch{return {}}};
+const led=store('j2x_ledgers'),parties=store('j2x_parties');
+LEDGERS.forEach(([k,title,def])=>{
+  const l=document.createElement('label');l.textContent=title;
+  const i=document.createElement('input');i.className='form-control form-control-sm';i.value=led[k]||def;led[k]=i.value;
+  i.oninput=()=>{led[k]=i.value.trim();store('j2x_ledgers',led)};
+  l.append(i);$('ledgers').append(l);
+});
+const allJsons=()=>Object.keys(data).map(Number).sort((a,b)=>a-b).flatMap(i=>data[i].jsons);
+const ctins=()=>[...new Set(allJsons().flatMap(j=>A(j.b2b).map(p=>p.ctin)))];
+function renderTally(){
+  const list=ctins();
+  $('tally').classList.toggle('d-none',!Object.keys(data).length);
+  $('tdl').disabled=!list.length;
+  $('parties').textContent='';
+  for(const c of list){
+    const l=document.createElement('label');l.className='j2x-party';
+    const s=document.createElement('span');s.textContent=c;
+    const i=document.createElement('input');i.className='form-control form-control-sm';i.value=parties[c]||'';i.placeholder='Party ledger name';
+    i.oninput=()=>{parties[c]=i.value.trim();store('j2x_parties',parties)};
+    l.append(s,i);$('parties').append(l);
+  }
+  const other=allJsons().some(j=>['b2cs','b2cl','cdnr','cdnur','exp','b2ba','cdnra','at','txpd'].some(k=>A(j[k]).length));
+  $('tnote').textContent='Only B2B sales invoices are exported.'+(other?' This data also has B2C, credit/debit notes, exports, amendments or advances. Please enter those in Tally separately.':'')+' Do not import invoices that are already in Tally.';
+}
+$('daybook').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('msg').textContent='';
+  try{
+    const b=new Uint8Array(await f.arrayBuffer());
+    const enc=b[0]===255&&b[1]===254?'utf-16le':b[0]===254&&b[1]===255?'utf-16be':'utf-8';
+    const vs=JSON.parse(new TextDecoder(enc).decode(b).replace(/^\uFEFF/,'')).tallymessage;
+    // Match on GSTIN when present, else on PAN (characters 3-12 of the GSTIN)
+    const found={};
+    for(const c of ctins()){
+      const names=key=>[...new Set(vs.filter(v=>(v[key[0]]||'').toUpperCase()===key[1]).map(v=>v.partyledgername).filter(Boolean))];
+      let n=names(['partygstin',c]);
+      if(!n.length)n=names(['consigneepinnumber',c.slice(2,12)]);
+      if(n.length===1)found[c]=n[0];
+    }
+    Object.assign(parties,found);store('j2x_parties',parties);renderTally();
+    msg(`Filled ${Object.keys(found).length} of ${ctins().length} party names. Please verify them.`,'good');
+  }catch{msg('This is not a Tally JSON export file.')}
+};
+const paise=x=>Math.round(num(x)*100);
+function vouchers(){
+  const out=[];
+  for(const j of allJsons())for(const p of A(j.b2b))for(const v of A(p.inv)){
+    const name=parties[p.ctin],ymd=v.idt.split('-').reverse().join('');
+    const rows=items(v),sum=k=>rows.reduce((a,d)=>a+paise(d[k]),0);
+    const rev=v.rchrg==='Y';   // reverse charge: tax is not billed to the party
+    const entry=(ledger,amt,extra)=>({ledgername:ledger,isdeemedpositive:amt<0,islastdeemedpositive:amt<0,amount:(amt/100).toFixed(2),vatexpamount:(amt/100).toFixed(2),...extra});
+    const total=paise(v.val);
+    const lines=[entry(name,-total,{ispartyledger:true,billallocations:[{name:v.inum,billtype:'New Ref',amount:(-total/100).toFixed(2)}]})];
+    for(const d of rows)lines.push(entry(led.sales,paise(d.txval),{gstovrdntaxability:'Taxable',ratedetails:[['CGST',d.rt/2],['SGST/UTGST',d.rt/2],['IGST',d.rt]].map(([h,r])=>({gstratedutyhead:h,gstratevaluationtype:'Based on Value',gstrate:' '+r}))}));
+    let used=sum('txval');
+    if(!rev)for(const [k,l] of [['camt','cgst'],['samt','sgst'],['iamt','igst'],['csamt','cess']]){const t=sum(k);if(t){lines.push(entry(led[l],t));used+=t}}
+    if(total!==used)lines.push(entry(led.round,total-used));
+    out.push({metadata:{type:'Voucher',vchtype:'Sales',action:'Create',objview:'Accounting Voucher View'},
+      date:ymd,effectivedate:ymd,vouchertypename:'Sales',vouchernumber:v.inum,
+      partyname:name,partyledgername:name,basicbuyername:name,partymailingname:name,
+      partygstin:p.ctin,gstregistrationtype:'Regular',countryofresidence:'India',
+      statename:STATES[p.ctin.slice(0,2)]||'',placeofsupply:STATES[v.pos]||'',cmpgststate:STATES[gstin.slice(0,2)]||'',
+      persistedview:'Accounting Voucher View',vchentrymode:'As Voucher',isreversechargeapplicable:rev,
+      allledgerentries:lines});
+  }
+  return out;
+}
+$('tdl').onclick=()=>{
+  $('msg').textContent='';
+  const missing=ctins().filter(c=>!parties[c]);
+  if(missing.length)return msg('Enter the party ledger name for: '+missing.join(', '));
+  if(LEDGERS.some(([k])=>!led[k]))return msg('Please fill in all ledger names.');
+  const list=vouchers();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tallymessage:list},null,1).replace(/\n/g,'\r\n')],{type:'application/json'}));
+  a.download=`Tally Sales ${gstin} FY ${$('fy').selectedOptions[0].text}.json`;a.click();
+  msg(`Tally JSON downloaded with ${list.length} sales vouchers.`,'good');
+};
 $('fy').onchange=draw;
 $('clr').onclick=()=>{data={};gstin=null;$('msg').textContent='';draw()};
 

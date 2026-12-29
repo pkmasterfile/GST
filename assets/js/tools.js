@@ -16,13 +16,6 @@ const TOOLS = [
     icon: "fa-file-excel",
     load: () => import("./tools/gstr1-json-excel.js"),
   },
-  {
-    id: "gstr2b-tally",
-    name: "GSTR-2B → Tally XML",
-    desc: "Create Tally purchase vouchers from your GSTR-2B",
-    icon: "fa-file-import",
-    load: () => import("./tools/gstr2b-tally.js"),
-  },
 ];
 
 const boxes = document.getElementById("toolBoxes");
