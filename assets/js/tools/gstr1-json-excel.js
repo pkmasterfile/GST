@@ -25,9 +25,10 @@ root.innerHTML = `<div class="j2x-bar">
   <div class="j2x-fields" id="j2x-ledgers"></div>
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-2">
     <strong>Party ledger names (as in Tally)</strong>
-    <label class="btn btn-sm btn-j2x-clear mb-0">Fill names from Tally DayBook JSON<input id="j2x-daybook" type="file" accept=".json" hidden></label>
+    <label class="btn btn-sm btn-j2x-clear mb-0">Load names from Tally JSON<input id="j2x-daybook" type="file" accept=".json" hidden></label>
   </div>
   <div id="j2x-parties"></div>
+  <datalist id="j2x-names"></datalist>
   <div class="small text-muted-soft my-2" id="j2x-tnote"></div>
   <button type="button" id="j2x-tdl" class="btn btn-sm btn-j2x-select">Download Tally JSON</button>
 </div>`;
@@ -121,7 +122,7 @@ function renderTally(){
   for(const c of list){
     const l=document.createElement('label');l.className='j2x-party';
     const s=document.createElement('span');s.textContent=c;
-    const i=document.createElement('input');i.className='form-control form-control-sm';i.value=parties[c]||'';i.placeholder='Party ledger name';
+    const i=document.createElement('input');i.className='form-control form-control-sm';i.value=parties[c]||'';i.placeholder='Party ledger name';i.setAttribute('list','j2x-names');
     i.oninput=()=>{parties[c]=i.value.trim();store('j2x_parties',parties)};
     l.append(s,i);$('parties').append(l);
   }
@@ -134,7 +135,15 @@ $('daybook').onchange=async e=>{
   try{
     const b=new Uint8Array(await f.arrayBuffer());
     const enc=b[0]===255&&b[1]===254?'utf-16le':b[0]===254&&b[1]===255?'utf-16be':'utf-8';
-    const vs=JSON.parse(new TextDecoder(enc).decode(b).replace(/^\uFEFF/,'')).tallymessage;
+    const j=JSON.parse(new TextDecoder(enc).decode(b).replace(/^\uFEFF/,''));
+    // Group Summary export: ledger names only (no GSTIN), so offer them as a pick list
+    if(j.dspaccbody){
+      const names=[...new Set(A(j.dspaccbody.dspaccline).map(x=>x.dspaccname?.dspdispname).filter(Boolean))];
+      $('names').replaceChildren(...names.map(n=>new Option(n)));
+      return msg(`${names.length} ledger name(s) loaded. Click a party name box and choose the matching name.`,'good');
+    }
+    const vs=j.tallymessage;
+    if(!Array.isArray(vs))throw 0;
     // Match on GSTIN when present, else on PAN (characters 3-12 of the GSTIN)
     const found={};
     for(const c of ctins()){
@@ -145,7 +154,7 @@ $('daybook').onchange=async e=>{
     }
     Object.assign(parties,found);store('j2x_parties',parties);renderTally();
     msg(`Filled ${Object.keys(found).length} of ${ctins().length} party names. Please verify them.`,'good');
-  }catch{msg('This is not a Tally JSON export file.')}
+  }catch{msg('Unsupported file. Upload a Tally Day Book or Group Summary JSON export.')}
 };
 const paise=x=>Math.round(num(x)*100);
 function vouchers(){
