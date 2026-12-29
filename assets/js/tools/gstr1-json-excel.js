@@ -36,6 +36,7 @@ root.innerHTML = `<div class="j2x-bar">
   <div class="small text-muted-soft my-2" id="j2x-tnote"></div>
   <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="j2x-alsofix">Also create Sales, Tax and Round Off ledgers (only if they are not in Tally)</label>
   <button type="button" id="j2x-ldl" class="btn btn-sm btn-j2x-clear">Download Ledger XML</button>
+  <button type="button" id="j2x-xdl" class="btn btn-sm btn-j2x-select">Download Sales XML</button>
   <button type="button" id="j2x-tdl" class="btn btn-sm btn-j2x-select">Download Tally JSON</button>
 </div>`;
 const MN=['April','May','June','July','August','September','October','November','December','January','February','March'];
@@ -123,7 +124,7 @@ const ctins=()=>[...new Set(allJsons().flatMap(j=>A(j.b2b).map(p=>p.ctin)))];
 function renderTally(){
   const list=ctins();
   $('tally').classList.toggle('d-none',!Object.keys(data).length);
-  $('tdl').disabled=$('ldl').disabled=$('tpl').disabled=!list.length;
+  $('tdl').disabled=$('ldl').disabled=$('tpl').disabled=$('xdl').disabled=!list.length;
   $('parties').textContent='';
   for(const c of list){
     const l=document.createElement('label');l.className='j2x-party';
@@ -226,6 +227,26 @@ $('plist').onchange=async e=>{
     const left=ctins().filter(c=>!parties[c]);
     msg(`${count} party name(s) loaded.`+(left.length?' Name still needed for: '+left.join(', '):''),'good');
   }catch{msg('Unable to read this file. Upload an .xlsx Excel file.')}
+};
+$('xdl').onclick=()=>{
+  $('msg').textContent='';
+  const missing=ctins().filter(c=>!parties[c]);
+  if(missing.length)return msg('Enter the party ledger name for: '+missing.join(', '));
+  if(LEDGERS.some(([k])=>!led[k]))return msg('Please fill in all ledger names.');
+  const tag=(k,v)=>`<${k}>${xml(v)}</${k}>`,yn=b=>b?'Yes':'No';
+  const list=vouchers();
+  const body=list.map(v=>{
+    const lines=v.allledgerentries.map(e=>'<ALLLEDGERENTRIES.LIST>'+tag('LEDGERNAME',e.ledgername)+tag('ISDEEMEDPOSITIVE',yn(e.isdeemedpositive))+tag('ISPARTYLEDGER',yn(e.ispartyledger))+tag('AMOUNT',e.amount)
+      +(e.billallocations||[]).map(b=>'<BILLALLOCATIONS.LIST>'+tag('NAME',b.name)+tag('BILLTYPE',b.billtype)+tag('AMOUNT',b.amount)+'</BILLALLOCATIONS.LIST>').join('')
+      +(e.ratedetails||[]).map(r=>'<RATEDETAILS.LIST>'+tag('GSTRATEDUTYHEAD',r.gstratedutyhead)+tag('GSTRATEVALUATIONTYPE',r.gstratevaluationtype)+tag('GSTRATE',r.gstrate)+'</RATEDETAILS.LIST>').join('')
+      +'</ALLLEDGERENTRIES.LIST>').join('');
+    return '<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Accounting Voucher View">'
+      +['date','effectivedate','vouchertypename','vouchernumber','partyledgername','partyname','basicbuyername','partymailingname','partygstin','gstregistrationtype','countryofresidence','statename','placeofsupply','cmpgststate','persistedview']
+        .map(k=>tag(k.toUpperCase(),v[k])).join('')+tag('REFERENCE',v.vouchernumber)+tag('ISINVOICE','No')+lines+'</VOUCHER></TALLYMESSAGE>';
+  }).join('');
+  const x=`<?xml version="1.0" encoding="UTF-8"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME></REQUESTDESC><REQUESTDATA>${body}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'text/xml'}));a.download=`Tally Sales ${gstin} FY ${$('fy').selectedOptions[0].text}.xml`;a.click();
+  msg(`Sales XML downloaded with ${list.length} sales vouchers.`,'good');
 };
 const paise=x=>Math.round(num(x)*100);
 function vouchers(){
