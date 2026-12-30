@@ -19,6 +19,7 @@ root.innerHTML = `<div class="j2x-bar">
 </div>
 <label class="d-flex align-items-center gap-2 small mb-2">Voucher date
   <select id="g2b-dm" class="form-select form-select-sm w-auto"><option value="2b">As per GSTR-2B month</option><option value="bill">As per bill date</option></select></label>
+<label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="g2b-rnd" checked>Round off invoice total to the nearest rupee</label>
 <div id="g2b-files" class="g2b-files"></div>
 <div id="g2b-msg" class="g2b-msg" role="status"></div>
 <div class="j2x-tally"><details><summary>Ledger settings</summary><div class="j2x-fields mt-3" id="g2b-cfg"></div></details></div>
@@ -173,6 +174,10 @@ const sel=()=>docs.filter(d=>d.sel);
 const rate=d=>{if(!d.tx)return 0;const r=(d.ig+d.cg+d.sg)/d.tx*100;return [0,.25,3,5,12,18,28,40].find(s=>Math.abs(s-r)<.1)??'Mixed'};
 // Some suppliers show the RCM invoice value with tax, some without
 function supplierPaise(d){
+  const p=billPaise(d);
+  return $('rnd').checked?Math.round(p/100)*100:p;
+}
+function billPaise(d){
   const val=Math.round(d.val*100);
   if(!d.rcm)return val;
   const tax=['cg','sg','ig','cs'].reduce((a,k)=>a+Math.round(d[k]*100),0);
@@ -211,7 +216,7 @@ $('v').onclick=()=>{
  save('Vouchers',list.map(d=>{
   const cn=d.kind=='CN',type=cn?'Debit Note':'Purchase',party=esc(names[d.gstin]),amt=supplierPaise(d);
   const entry=(n,p,debit,isParty)=>{const a=((debit?-p:p)/100).toFixed(2);return `<ALLLEDGERENTRIES.LIST><LEDGERNAME>${n}</LEDGERNAME><ISDEEMEDPOSITIVE>${debit?'Yes':'No'}</ISDEEMEDPOSITIVE><ISPARTYLEDGER>${isParty?'Yes':'No'}</ISPARTYLEDGER><AMOUNT>${a}</AMOUNT>${isParty?`<BILLALLOCATIONS.LIST><NAME>${esc(d.no)}</NAME><BILLTYPE>${cn?'Agst Ref':'New Ref'}</BILLTYPE><AMOUNT>${a}</AMOUNT></BILLALLOCATIONS.LIST>`:''}</ALLLEDGERENTRIES.LIST>`};
-  return msgw(`<VOUCHER VCHTYPE="${type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><DATE>${vdate(d)}</DATE><EFFECTIVEDATE>${vdate(d)}</EFFECTIVEDATE><VOUCHERTYPENAME>${type}</VOUCHERTYPENAME><REFERENCE>${esc(d.no)}</REFERENCE><REFERENCEDATE>${d.date}</REFERENCEDATE><PARTYLEDGERNAME>${party}</PARTYLEDGERNAME><PARTYGSTIN>${d.gstin}</PARTYGSTIN><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><NARRATION>GSTR-2B ${esc(d.no)}</NARRATION>`+entry(party,amt,cn,true)+lines(d).map(([n,p,t])=>t?entry(esc(n),-p,cn,false):entry(esc(n),p,!cn,false)).join('')+'</VOUCHER>');
+  return msgw(`<VOUCHER VCHTYPE="${type}" ACTION="Create" OBJVIEW="Accounting Voucher View"><DATE>${vdate(d)}</DATE><EFFECTIVEDATE>${vdate(d)}</EFFECTIVEDATE><VOUCHERTYPENAME>${type}</VOUCHERTYPENAME><REFERENCE>${esc(d.no)}</REFERENCE><REFERENCEDATE>${d.date}</REFERENCEDATE><PARTYLEDGERNAME>${party}</PARTYLEDGERNAME><PARTYGSTIN>${d.gstin}</PARTYGSTIN><PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW><NARRATION>GSTR-2B ${esc(d.no)}</NARRATION>`+entry(party,amt,cn,true)+lines(d).map(([n,p,t])=>p<0?entry(esc(n),-p,cn,false):entry(esc(n),p,!cn,false)).join('')+'</VOUCHER>');
  }).join(''),'tally_purchase.xml');
 };
 
