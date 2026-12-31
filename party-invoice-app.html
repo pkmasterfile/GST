@@ -509,15 +509,6 @@ header.top nav button{background:var(--card);border:1px solid var(--line2);borde
 header.top nav button:hover{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 header.top nav button.on{background:linear-gradient(110deg,#3b2f8f,#4f46e5);border-color:#4f46e5;color:#fff;box-shadow:0 6px 14px #4f46e54d}
 header.top nav button:focus-visible{outline:2px solid var(--acc)}
-@media screen and (min-width:960px){header.top nav{justify-content:space-between;margin-right:-5px}}
-
-/* rotating ring around the selected tab */
-@property --ring{syntax:'<angle>';inherits:false;initial-value:0deg}
-header.top nav{padding:5px}
-header.top nav button{position:relative}
-header.top nav button.on::after{content:"";position:absolute;inset:-5px;border-radius:40px;padding:2px;background:conic-gradient(from var(--ring),#4f46e5,#14b8c4,#f5b942,#d946ef,#4f46e5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:ringspin 2.2s linear infinite}
-@keyframes ringspin{to{--ring:360deg}}
-@media(prefers-reduced-motion:reduce){header.top nav button.on::after{animation:none}}
 </style>
 </head>
 <body style="">
