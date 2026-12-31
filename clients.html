@@ -16,6 +16,22 @@
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/dashboard.css">
 <link rel="stylesheet" href="assets/css/gm.css">
+<style>
+  /* Client details: everything on one screen, labels and values aligned */
+  .vc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .vc-card { border: 1px solid var(--border-strong); border-radius: 12px; padding: 0 14px 6px; min-width: 0; }
+  .vc-card h6 { margin: 0 -14px 4px; padding: 6px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #111b4d; border-radius: 11px 11px 0 0; }
+  .vc-wide { grid-column: 1 / -1; }
+  #viewClientModal .modal-header, #viewClientModal .modal-footer { padding-top: 8px; padding-bottom: 8px; }
+  #viewClientModal .modal-body { padding-top: 10px; padding-bottom: 10px; }
+  .vc-row { display: grid; grid-template-columns: 140px 1fr; gap: 10px; padding: 2px 0; font-size: 13.5px; }
+  .vc-row > span { color: var(--text-muted, #64748b); }
+  .vc-row > div, .vc-logins > div { font-weight: 600; overflow-wrap: anywhere; }
+  .vc-logins { display: grid; grid-template-columns: 140px 1fr 1fr; gap: 7px 10px; padding: 2px 0; font-size: 13.5px; }
+  .vc-logins em { font-style: normal; font-size: 12px; color: var(--text-muted, #64748b); }
+  .vc-logins b { font-weight: 500; }
+  @media (max-width: 767px) { .vc-grid { grid-template-columns: 1fr; } .vc-row { grid-template-columns: 120px 1fr; } .vc-logins { grid-template-columns: 90px 1fr 1fr; } }
+</style>
 </head>
 <body>
 
@@ -296,62 +312,18 @@
 
 <!-- View Client Details modal (full record, read-only) -->
 <div class="modal fade" id="viewClientModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg">
+  <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered modal-xl">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title font-display" id="viewClientTitle">Client Details</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="section-divider">Business Details</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6"><span class="small text-muted-soft">Business Name</span><div id="vBusinessName">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">GSTIN</span><div class="font-mono" id="vGstin">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Contact Person</span><div id="vContactPerson">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Phone</span><div id="vContactPhone">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Email</span><div id="vContactEmail">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Address</span><div id="vAddress">—</div></div>
-        </div>
-
-        <div class="section-divider">Assignment &amp; Status</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6" data-admin-only><span class="small text-muted-soft">Assigned Staff</span><div id="vAssignedStaff">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Status</span><div id="vStatus">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">GST Filing Frequency</span><div id="vGstFrequency">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Filing Starts From</span><div id="vFilingStart">—</div></div>
-        </div>
-
-        <div class="section-divider">Monthly Fixed Payment</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6"><span class="small text-muted-soft">Monthly Fixed Fee</span><div id="vMonthlyFee">—</div></div>
-        </div>
-
-        <div class="section-divider">Documents</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6"><span class="small text-muted-soft">KYC Document</span><div id="vKycDoc">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">IT Document</span><div id="vItDoc">—</div></div>
-        </div>
-
-        <div class="section-divider">GST Portal &amp; Customer Login</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6"><span class="small text-muted-soft">GST Portal Username</span><div class="font-mono" id="vGstUsername">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">GST Portal Password</span><div class="font-mono" id="vGstPassword">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Customer Login Username</span><div class="font-mono" id="vCustomerUsername">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">Customer Login Password</span><div class="font-mono" id="vCustomerPassword">—</div></div>
-        </div>
-
-        <div class="section-divider">E-Way Bill Login</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-6"><span class="small text-muted-soft">E-Way Bill User ID</span><div class="font-mono" id="vEwayUsername">—</div></div>
-          <div class="col-md-6"><span class="small text-muted-soft">E-Way Bill Password</span><div class="font-mono" id="vEwayPassword">—</div></div>
-        </div>
-
-        <div class="section-divider">Monthly Rent (RCM)</div>
-        <div class="row gy-2 mb-2">
-          <div class="col-md-4"><span class="small text-muted-soft">Taxable Amount</span><div id="vRentTaxable">—</div></div>
-          <div class="col-md-4"><span class="small text-muted-soft">SGST Amount</span><div id="vRentSgst">—</div></div>
-          <div class="col-md-4"><span class="small text-muted-soft">CGST Amount</span><div id="vRentCgst">—</div></div>
-        </div>
+      <div class="modal-body vc-grid">
+<section class="vc-card "><h6>Business Details</h6><div class="vc-row"><span>Business Name</span><div id="vBusinessName">—</div></div><div class="vc-row"><span>GSTIN</span><div class="font-mono" id="vGstin">—</div></div><div class="vc-row"><span>Contact Person</span><div id="vContactPerson">—</div></div><div class="vc-row"><span>Phone</span><div id="vContactPhone">—</div></div><div class="vc-row"><span>Email</span><div id="vContactEmail">—</div></div><div class="vc-row"><span>Address</span><div id="vAddress">—</div></div></section>
+<section class="vc-card "><h6>Assignment &amp; Status</h6><div class="vc-row" data-admin-only><span>Assigned Staff</span><div id="vAssignedStaff">—</div></div><div class="vc-row"><span>Status</span><div id="vStatus">—</div></div><div class="vc-row"><span>Filing Frequency</span><div id="vGstFrequency">—</div></div><div class="vc-row"><span>Filing Starts From</span><div id="vFilingStart">—</div></div><div class="vc-row"><span>Monthly Fixed Fee</span><div id="vMonthlyFee">—</div></div></section>
+<section class="vc-card vc-wide"><h6>Login Details</h6><div class="vc-logins"><em>Portal</em><em>Username</em><em>Password</em><b>GST Portal</b><div class="font-mono" id="vGstUsername">—</div><div class="font-mono" id="vGstPassword">—</div><b>Customer Login</b><div class="font-mono" id="vCustomerUsername">—</div><div class="font-mono" id="vCustomerPassword">—</div><b>E-Way Bill</b><div class="font-mono" id="vEwayUsername">—</div><div class="font-mono" id="vEwayPassword">—</div></div></section>
+<section class="vc-card "><h6>Documents</h6><div class="vc-row"><span>KYC Document</span><div id="vKycDoc">—</div></div><div class="vc-row"><span>IT Document</span><div id="vItDoc">—</div></div></section>
+<section class="vc-card "><h6>Monthly Rent (RCM)</h6><div class="vc-row"><span>Taxable Amount</span><div id="vRentTaxable">—</div></div><div class="vc-row"><span>SGST Amount</span><div id="vRentSgst">—</div></div><div class="vc-row"><span>CGST Amount</span><div id="vRentCgst">—</div></div></section>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
