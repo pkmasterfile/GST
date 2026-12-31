@@ -498,6 +498,17 @@ table.hs tr.t td{font-weight:700}
 }
 .mp .mhd .a>div{container-type:inline-size}
 .mp .mhd .a h1{white-space:nowrap;font-size:min(17pt,calc(100cqw / (var(--n,18) * .8)))!important}
+
+/* ---------- second bar: separate white strip with button tabs ---------- */
+header.top{background:var(--card)!important;border-bottom:1px solid var(--line);box-shadow:0 4px 14px #1c25601a}
+header.top .wrap{padding-block:10px;gap:16px}
+header.top .brand{color:var(--fg)}
+header.top .brand small{color:var(--mut)}
+header.top nav{gap:6px;padding:3px}
+header.top nav button{background:var(--card);border:1px solid var(--line2);border-radius:30px!important;padding:8px 12px;color:var(--fg);box-shadow:0 2px 6px #1c256014;transition:background .15s,color .15s,border-color .15s}
+header.top nav button:hover{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+header.top nav button.on{background:linear-gradient(110deg,#3b2f8f,#4f46e5);border-color:#4f46e5;color:#fff;box-shadow:0 6px 14px #4f46e54d}
+header.top nav button:focus-visible{outline:2px solid var(--acc)}
 </style>
 </head>
 <body style="">
