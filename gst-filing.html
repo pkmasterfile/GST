@@ -121,20 +121,24 @@
   @media (max-width: 1180px) {
     .filing-layout { flex-direction: column; }
   }
-  /* ---- Fix: full-colour header, all 12 months (Apr-Mar) fit on screen ---- */
-  .filing-matrix { min-width: 1010px; }
+  /* ---- Single navy header, all 12 months on screen, tidy rows ---- */
+  .filing-matrix { min-width: 1010px; margin: 0; }
   .data-table-card .filing-matrix thead tr th,
-  .data-table-card .filing-matrix thead tr th.client-col { background: #111b4d; color: #fff; border-color: #ffffff2e; }
-  .data-table-card .filing-matrix thead .quarter-row th.client-col { background: #3b2f8f; }
-  .data-table-card .filing-matrix thead .quarter-row th:nth-child(2) { background: #4f46e5; }
-  .data-table-card .filing-matrix thead .quarter-row th:nth-child(3) { background: #0e7490; }
-  .data-table-card .filing-matrix thead .quarter-row th:nth-child(4) { background: #047857; }
-  .data-table-card .filing-matrix thead .quarter-row th:nth-child(5) { background: #b45309; }
-  .data-table-card .filing-matrix thead th.month-cell { white-space: normal; padding: 8px 2px !important; }
-  .filing-matrix th.client-col, .filing-matrix td.client-col { min-width: 170px; }
+  .data-table-card .filing-matrix thead tr th.client-col { background: #111b4d; color: #fff; border: 0; border-bottom: 1px solid #ffffff26; box-shadow: none; vertical-align: middle; }
+  .data-table-card .filing-matrix thead tr th.q-divider { border-left: 1px solid #ffffff40; }
+  .data-table-card .filing-matrix thead th.month-cell { white-space: normal; padding: 9px 2px !important; }
+  .filing-matrix th.client-col, .filing-matrix td.client-col { min-width: 170px; padding-left: 14px; }
+  .filing-matrix td { vertical-align: middle; height: 54px; }
+  .filing-matrix td.q-divider { border-left: 1px solid var(--border-strong); }
+  .filing-matrix tbody tr:nth-child(even) td { background: color-mix(in srgb, #6366f1 5%, var(--surface)); }
+  .filing-matrix tbody tr:hover td, .filing-matrix tbody tr:hover td.client-col { background: color-mix(in srgb, #6366f1 11%, var(--surface)) !important; }
   .filing-matrix td.month-cell { padding: 6px 2px !important; }
+  .filing-matrix td.quarterly-cell, .filing-matrix td.month-cell.not-due-qtr { text-align: center !important; padding-right: 2px !important; }
+  .quarterly-cell .filing-pill-group { justify-content: center; }
   .filing-pill-group { gap: 3px; }
   .filing-pill { width: 30px; }
+  .filing-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; font-weight: 600; margin: 0 4px 10px; }
+  .filing-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; background: var(--c); }
 </style>
 <link rel="stylesheet" href="assets/css/gm.css">
 </head>
@@ -177,6 +181,7 @@
       <!-- Matrix -->
       <div class="filing-layout">
         <div class="filing-main">
+          <div class="filing-legend"><span style="--c:var(--success)">Filed</span><span style="--c:var(--warning)">Pending</span><span style="--c:var(--danger)">Overdue</span></div>
           <div id="matrixPane" class="ledger-card data-table-card">
             <div class="filing-matrix-wrap">
               <table class="table filing-matrix">
