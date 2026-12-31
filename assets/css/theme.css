@@ -7,36 +7,36 @@
 
 :root {
   /* --- Brand palette (from index.html sign-in page) --- */
-  --navy-950: #001225;
-  --navy-900: #001839;
-  --navy-800: #112d55;
-  --blue-700: #1b437d;
-  --blue-600: #2e4770;
-  --blue-500: #465f89;
-  --gold-600: #673c15;
-  --gold-500: #c1895b;
-  --gold-100: #ffdcc3;
-  --gold-50: #fdf0e6;
+  --navy-950: #0c1238;
+  --navy-900: #111b4d;
+  --navy-800: #3b2f8f;
+  --blue-700: #3b2f8f;
+  --blue-600: #4f46e5;
+  --blue-500: #6366f1;
+  --gold-600: #3b2f8f;
+  --gold-500: #6366f1;
+  --gold-100: #e0e3ff;
+  --gold-50: #eef0ff;
 
   /* --- Semantic (muted, non-alarming) --- */
-  --success: #1e7d34;
-  --success-100: #e3f6e7;
-  --warning: #c1895b;
-  --warning-100: #f7ecdf;
+  --success: #047857;
+  --success-100: #dcf5ec;
+  --warning: #b45309;
+  --warning-100: #fdf0dc;
   --danger: #ba1a1a;
   --danger-100: #ffdad6;
-  --info: #1b437d;
-  --info-100: #e8eef7;
+  --info: #3b2f8f;
+  --info-100: #e8eafd;
 
   /* --- Surfaces (light mode) — warm, low-glare neutrals --- */
-  --bg-canvas: #faf9fd;
+  --bg-canvas: #f7f8fc;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --border: #e3e2e6;
-  --border-strong: #c4c6d0;
-  --text-primary: #1a1b1e;
-  --text-muted: #44474e;
-  --text-faint: #74777f;
+  --border: #e2e6f3;
+  --border-strong: #d5daee;
+  --text-primary: #17264a;
+  --text-muted: #4a5578;
+  --text-faint: #7b84a3;
 
   /* --- Typography --- */
   --font-display: "Sora", "Segoe UI", sans-serif;
@@ -57,20 +57,22 @@
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #14181c;
-  --surface: #1a2024;
-  --surface-raised: #1f2629;
-  --border: #2b3542;
-  --border-strong: #3a4657;
+  --gold-600: #b9bcff;
+  --blue-600: #b9bcff;
+  --bg-canvas: #0e1230;
+  --surface: #171c40;
+  --surface-raised: #1d2350;
+  --border: #2a3166;
+  --border-strong: #3a4382;
   --text-primary: #e3e2e6;
   --text-muted: #a5aab3;
   --text-faint: #74777f;
   --success-100: #16281c;
   --warning-100: #2b2013;
   --danger-100: #331512;
-  --info-100: #16212f;
-  --gold-100: #2b2013;
-  --gold-50: #33261a;
+  --info-100: #1f2455;
+  --gold-100: #262a63;
+  --gold-50: #1f2455;
 }
 
 * { box-sizing: border-box; }

@@ -106,7 +106,7 @@ function initCharts() {
     type: "doughnut",
     data: {
       labels: ["Filed", "Pending", "Overdue"],
-      datasets: [{ data: [0, 0, 0], backgroundColor: ["#3d8462", "#bc9a54", "#b25849"], borderWidth: 0 }],
+      datasets: [{ data: [0, 0, 0], backgroundColor: ["#059669", "#d97706", "#e11d48"], borderWidth: 0 }],
     },
     options: {
       responsive: true,
@@ -124,8 +124,8 @@ function initCharts() {
         {
           label: "Payments received",
           data: [],
-          borderColor: "#375f7d",
-          backgroundColor: "rgba(55,95,125,0.12)",
+          borderColor: "#4f46e5",
+          backgroundColor: "rgba(79,70,229,0.12)",
           tension: 0.35,
           fill: true,
         },
@@ -149,8 +149,8 @@ function initCharts() {
       data: {
         labels: [],
         datasets: [
-          { label: "Target", data: [], backgroundColor: "rgba(55,95,125,0.28)", borderRadius: 4, maxBarThickness: 28 },
-          { label: "Achieved", data: [], backgroundColor: "#3d8462", borderRadius: 4, maxBarThickness: 28 },
+          { label: "Target", data: [], backgroundColor: "rgba(99,102,241,0.35)", borderRadius: 4, maxBarThickness: 28 },
+          { label: "Achieved", data: [], backgroundColor: "#059669", borderRadius: 4, maxBarThickness: 28 },
         ],
       },
       options: {

@@ -10,6 +10,13 @@ initAppChrome(session);
    then add an entry below. */
 const TOOLS = [
   {
+    id: "excel-gstr1-json",
+    name: "Excel → GSTR-1 JSON",
+    desc: "Create a GSTR-1 upload file for parties not in this software",
+    icon: "fa-file-code",
+    load: () => import("./tools/excel-gstr1-json.js"),
+  },
+  {
     id: "gstr2b-tally",
     name: "GSTR-2B → Tally",
     desc: "Create purchase vouchers in Tally from GSTR-2B",

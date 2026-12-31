@@ -8,7 +8,7 @@
  * Chart.js / Font Awesome updates still come through when online.
  */
 
-const CACHE_NAME = "gst-master-shell-v31";
+const CACHE_NAME = "gst-master-shell-v33";
 
 const APP_SHELL = [
   "./",
@@ -40,9 +40,13 @@ const APP_SHELL = [
   "./assets/icons/logo-icon.svg",
   "./tools.html",
   "./assets/css/tools.css",
+  "./assets/css/gm.css",
+  "./assets/css/tiles.css",
+  "./assets/js/tiles.js",
   "./assets/js/tools.js",
   "./assets/js/tools/gstr1-json-excel.js",
   "./assets/js/tools/gstr2b-tally.js",
+  "./assets/js/tools/excel-gstr1-json.js",
   "./assets/vendor/jszip.min.js",
   "./assets/vendor/exceljs.min.js",
 ];

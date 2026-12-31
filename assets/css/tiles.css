@@ -1,0 +1,25 @@
+/* Dashboard module tiles */
+.gm-tile{position:relative;height:155px;border:0;background:none;font:inherit;color:inherit;cursor:pointer;outline:0;perspective:800px}
+.gm-tile[hidden]{display:none}
+.face{position:absolute;inset:0;border-radius:20px;background:var(--surface);overflow:hidden;box-shadow:0 4px 14px #1c25601a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:translate .6s cubic-bezier(.22,1,.36,1),scale .6s cubic-bezier(.22,1,.36,1),box-shadow .6s;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.face::before{content:"";position:absolute;inset:0;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c),#111b4d 45%));opacity:0;transition:opacity .5s ease}
+.ico{position:relative;width:66px;height:66px;border-radius:20px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff);transition:all .6s cubic-bezier(.22,1,.36,1)}
+.gm-tile svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gm-tile b{position:relative;font-size:15px;transition:color .4s}
+.gm-tile:hover,.gm-tile:focus-visible{z-index:5}
+.gm-tile:hover .face,.gm-tile:focus-visible .face{translate:0 -8px;scale:1.1;box-shadow:0 24px 40px color-mix(in srgb,var(--c) 45%,transparent)}
+.gm-tile:hover .face::before,.gm-tile:focus-visible .face::before{opacity:1}
+.gm-tile:hover .ico,.gm-tile:focus-visible .ico{background:#fff;border-radius:50%;scale:1.15}
+.gm-tile:hover b,.gm-tile:focus-visible b{color:#fff}
+.gm-tile:active .face{scale:1.04}
+.gm-tile.on .face{outline:3px solid var(--c);outline-offset:-3px}
+.gm-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gm-bar h1{font-size:24px;font-weight:700;margin:0}
+.gm-bar input{width:280px;max-width:100%;padding:11px 20px;border:1px solid var(--border-strong);border-radius:30px;outline:0;background:var(--surface);color:var(--text-primary);transition:box-shadow .3s}
+.gm-bar input:focus{box-shadow:0 0 0 4px #6366f133}
+.gm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:26px;padding:28px 0 36px}
+.gm-grid .gm-tile{display:block;color:var(--text-primary);text-decoration:none}
+.gm-tile b{font-weight:700}
+@media(max-width:600px){.gm-grid{grid-template-columns:1fr 1fr;gap:18px}}
+@media(prefers-reduced-motion:reduce){.gm-tile *{transition:none!important}}
+.gm-grid .gm-tile[hidden]{display:none}
