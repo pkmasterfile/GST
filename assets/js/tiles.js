@@ -1,4 +1,4 @@
-// Dashboard module tiles: tilt on hover and the module search box.
+// Dashboard module tiles: tilt on hover.
 import { toast } from "./utils.js";
 const grid = document.getElementById("moduleGrid");
 grid.querySelectorAll(".gm-tile").forEach((t) => {
@@ -18,10 +18,6 @@ grid.querySelectorAll(".gm-tile").forEach((t) => {
     aim(((ev.clientX-r.left)/r.width-.5)*14,(.5-(ev.clientY-r.top)/r.height)*14);
   };
   t.onpointerleave=()=>aim(0,0);
-});
-document.getElementById("moduleSearch").addEventListener("input", (e) => {
-  const v = e.target.value.trim().toLowerCase();
-  grid.querySelectorAll(".gm-tile").forEach((t) => { t.hidden = !t.textContent.toLowerCase().includes(v); });
 });
 grid.querySelector('[href="#"]')?.addEventListener("click", (e) => {
   e.preventDefault();
