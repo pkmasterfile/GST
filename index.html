@@ -203,6 +203,15 @@ h1 span{color:var(--gold)}
   .intro{display:block}
   .hero-copy,.services-section,.login-wrap{grid-column:auto;grid-row:auto}
 }
+
+/* Login page: floating maths symbols behind the content */
+.math-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.math-bg span{position:absolute;left:var(--x);top:var(--y);font-size:calc(var(--size) * 1.25);font-weight:700;color:var(--blue);opacity:0;user-select:none;animation:mathFloat calc(var(--duration) * 1.4) linear var(--delay) infinite;will-change:transform,opacity}
+.math-bg span:nth-child(3n){color:var(--gold)}
+.math-bg span:nth-child(3n+1){color:var(--navy2)}
+@keyframes mathFloat{0%{transform:translate3d(0,12vh,0) rotate(0);opacity:0}15%,80%{opacity:.22}50%{transform:translate3d(var(--drift),-18vh,0) rotate(90deg)}100%{transform:translate3d(0,-48vh,0) rotate(180deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.math-bg{display:none}}
+@media print{.math-bg{display:none}}
 </style>
 
 
