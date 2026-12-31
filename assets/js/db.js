@@ -39,6 +39,8 @@ const STORES = {
   gstr1Sales: "gstr1Sales", // GSTR-1 Excel Builder — saved monthly sales data per client/period
   payments: "payments",     // payment records per client
   salesInvoices: "salesInvoices", // Invoice Master — manual sale invoices raised to a party
+  partyInvoiceData: "partyInvoiceData", // each party's own company, parties, items
+  partyInvoices: "partyInvoices", // invoices raised by parties from their login
   activity: "activity",     // recent activity feed
   settings: "settings",     // app-level settings (company name, logo, etc.)
 };
