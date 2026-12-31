@@ -165,7 +165,7 @@ function renderMatrix() {
   // (colspan) cells for quarterly clients.
   const colgroup = document.getElementById("matrixColgroup");
   if (colgroup) {
-    colgroup.innerHTML = `<col style="width:232px">${months.map(() => `<col style="width:108px">`).join("")}`;
+    colgroup.innerHTML = `<col style="width:170px">${months.map(() => `<col>`).join("")}`;
   }
 
   // Quarterly ledger divider — only meaningful once the full FY is on

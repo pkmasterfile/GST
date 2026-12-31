@@ -121,6 +121,20 @@
   @media (max-width: 1180px) {
     .filing-layout { flex-direction: column; }
   }
+  /* ---- Fix: full-colour header, all 12 months (Apr-Mar) fit on screen ---- */
+  .filing-matrix { min-width: 1010px; }
+  .data-table-card .filing-matrix thead tr th,
+  .data-table-card .filing-matrix thead tr th.client-col { background: #111b4d; color: #fff; border-color: #ffffff2e; }
+  .data-table-card .filing-matrix thead .quarter-row th.client-col { background: #3b2f8f; }
+  .data-table-card .filing-matrix thead .quarter-row th:nth-child(2) { background: #4f46e5; }
+  .data-table-card .filing-matrix thead .quarter-row th:nth-child(3) { background: #0e7490; }
+  .data-table-card .filing-matrix thead .quarter-row th:nth-child(4) { background: #047857; }
+  .data-table-card .filing-matrix thead .quarter-row th:nth-child(5) { background: #b45309; }
+  .data-table-card .filing-matrix thead th.month-cell { white-space: normal; padding: 8px 2px !important; }
+  .filing-matrix th.client-col, .filing-matrix td.client-col { min-width: 170px; }
+  .filing-matrix td.month-cell { padding: 6px 2px !important; }
+  .filing-pill-group { gap: 3px; }
+  .filing-pill { width: 30px; }
 </style>
 <link rel="stylesheet" href="assets/css/gm.css">
 </head>
