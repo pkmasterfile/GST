@@ -138,6 +138,13 @@ function fillPos(row){
 const paise=n=>Math.round(n*100),rs=p=>p/100;
 
 let result=null;
+// HSN number -> description, like Tally (official list in assets/js/hsn-master.js)
+const hsnDesc=code=>{const d=(window.GST_HSN_MASTER||{})[String(code??'').replace(/[\s,.]/g,'')]||'';return d.length>160?d.slice(0,157).replace(/\s+\S*$/,'')+'...':d};
+const autoDesc=new WeakMap(); // what was filled for a row, so typed text is never overwritten
+function fillDesc(row){
+  if(row.desc&&row.desc!==autoDesc.get(row))return;
+  row.desc=hsnDesc(row.hsn);autoDesc.set(row,row.desc);
+}
 const TABS={B2B:'B2B',B2CS:'B2C Small',CDNR:'Credit / Debit Notes',HSN:'HSN Summary',DOCS:'Documents'};
 const FIELDS={
  B2B:['gstin','cname','inum','idt','rt','txval','pos','rchrg','ityp','val','iamt','camt','samt','csamt'],
@@ -147,7 +154,7 @@ const FIELDS={
  DOCS:['nature','from','to','total','cancel']
 };
 // only these are shown unless "Show all columns" is ticked or a column has data
-const MAIN={B2B:['gstin','cname','inum','idt','rt','txval','pos','rchrg','ityp'],B2CS:['pos','rt','txval'],CDNR:['gstin','cname','inum','idt','ntty','rt','txval','pos','rchrg','ityp'],HSN:['hsn','sply','uqc','qty','rt','txval','iamt','camt','samt'],DOCS:['nature','from','to','total','cancel']};
+const MAIN={B2B:['gstin','cname','inum','idt','rt','txval','pos','rchrg','ityp'],B2CS:['pos','rt','txval'],CDNR:['gstin','cname','inum','idt','ntty','rt','txval','pos','rchrg','ityp'],HSN:['hsn','sply','desc','uqc','qty','rt','txval','iamt','camt','samt'],DOCS:['nature','from','to','total','cancel']};
 const LABEL=(kind,k)=>COLS[kind][FIELDS[kind].indexOf(k)];
 const blank=r=>Object.entries(r).every(([k,v])=>v===''||(k==='rchrg'&&v==='N')||(k==='ityp'&&v==='Regular B2B'));
 const newRow=kind=>Object.fromEntries(FIELDS[kind].map(k=>[k,'']));
@@ -297,7 +304,7 @@ function convert(){
     const service=code.startsWith('99'),uqc=service?'NA':String(x.r.uqc||'NOS').toUpperCase().split('-')[0].trim(),qty=service?0:number(x,'qty','Quantity')||0;
     if(!service&&!uqc)add(x,'UQC is required for goods (for example NOS, KGS, MTR).');
     if(!service&&!qty)add(x,'Quantity is blank for goods. Please confirm.','warn');
-    hsn[key].push({num:hsn[key].length+1,hsn_sc:code,txval:rs(t.txval),iamt:rs(t.iamt),camt:rs(t.camt),samt:rs(t.samt),csamt:rs(t.csamt),desc:'',user_desc:String(x.r.desc||''),uqc,qty,rt:t.rt});
+    hsn[key].push({num:hsn[key].length+1,hsn_sc:code,txval:rs(t.txval),iamt:rs(t.iamt),camt:rs(t.camt),samt:rs(t.samt),csamt:rs(t.csamt),desc:hsnDesc(code),user_desc:String(x.r.desc||'')||hsnDesc(code),uqc,qty,rt:t.rt});
   }
   if(data.HSN.length){
     json.hsn=Object.fromEntries(Object.entries(hsn).filter(([,v])=>v.length));
@@ -372,6 +379,7 @@ function tabs(){
   }
 }
 function draw(){
+  grid.HSN.forEach(fillDesc);
   tabs();
   $('autobox').hidden=auto[tab]===undefined;$('auto').checked=!!auto[tab];
   const t=$('grid'),cols=columns();t.textContent='';
@@ -388,6 +396,7 @@ function draw(){
       }else{inp=document.createElement('input');inp.readOnly=!!(auto[tab]&&autoMade[tab])}
       inp.value=shown(k,row[k]);inp.dataset.k=k;inp.dataset.i=i;inp.setAttribute('aria-label',LABEL(tab,k)+' row '+(i+1));
       if(k==='cname')inp.setAttribute('list','e2j-names');
+      if(k==='desc'){inp.title=row[k];inp.style.minWidth='320px'}
       tr.insertCell().append(inp);
     }
   });
@@ -399,6 +408,7 @@ $('grid').oninput=e=>{
   if(k==='gstin'&&!row.cname){const n=names[row.gstin.toUpperCase().trim()];if(n)set('cname',n)}
   if(k==='cname'&&!row.gstin){const g=Object.keys(names).find(x=>names[x]===row.cname);if(g)set('gstin',g)}
   if(k==='gstin'||k==='cname'){fillPos(row);const el=$('grid').querySelector(`select[data-k="pos"][data-i="${i}"]`);if(el)el.value=row.pos}
+  if(tab==='HSN'&&k==='hsn'){fillDesc(row);const d=$('grid').querySelector(`input[data-k="desc"][data-i="${i}"]`);if(d){d.value=row.desc;d.title=row.desc}}
   later();
 };
 $('grid').onpaste=e=>{
@@ -494,6 +504,11 @@ $('file').onchange=async e=>{
 };
 $('gstin').oninput=$('fy').onchange=$('month').onchange=later;
 draw();
+if(!window.GST_HSN_MASTER){
+  const sc=document.createElement('script');sc.src=new URL('../hsn-master.js',import.meta.url);
+  sc.onload=()=>{draw();run()};sc.onerror=()=>say('HSN list could not load. Descriptions will not fill.','err');
+  document.head.append(sc);
+}
 $('go').onclick=()=>{
   clearTimeout(timer);run();if(!result||$('go').disabled)return;
   const a=document.createElement('a');
