@@ -139,6 +139,23 @@
   .filing-pill { width: 30px; }
   .filing-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; font-weight: 600; margin: 0 4px 10px; }
   .filing-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+  /* ---- Wide client column, month buttons fill their cell ---- */
+  .filing-matrix { min-width: 1130px; }
+  .filing-matrix th.client-col, .filing-matrix td.client-col { min-width: 270px; }
+  .client-cell { padding: 0; }
+  .client-cell > div { min-width: 0; }
+  .client-cell .cell-primary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .client-cell .cell-sub { white-space: nowrap; font-size: 11px; }
+  .filing-matrix td { height: 48px; }
+  .filing-matrix td.month-cell { padding: 6px 4px !important; }
+  .filing-matrix td.quarterly-cell { padding: 6px 4px !important; }
+  .filing-pill-group { gap: 0; width: 100%; max-width: 100px; margin: 0 auto; }
+  .filing-matrix .filing-pill { flex: 1; width: auto; height: 34px; border-radius: 0; }
+  .filing-pill + .filing-pill { margin-left: -1.5px; }
+  .filing-pill:first-child { border-radius: 9px 0 0 9px; }
+  .filing-pill:last-child { border-radius: 0 9px 9px 0; }
+  .filing-pill:hover { transform: none; position: relative; }
+  .quarterly-cell .filing-pill-group { max-width: 200px; }
 </style>
 <link rel="stylesheet" href="assets/css/gm.css">
 </head>

@@ -165,7 +165,7 @@ function renderMatrix() {
   // (colspan) cells for quarterly clients.
   const colgroup = document.getElementById("matrixColgroup");
   if (colgroup) {
-    colgroup.innerHTML = `<col style="width:170px">${months.map(() => `<col>`).join("")}`;
+    colgroup.innerHTML = `<col style="width:270px">${months.map(() => `<col>`).join("")}`;
   }
 
   // Quarterly ledger divider — only meaningful once the full FY is on
@@ -243,7 +243,7 @@ function renderMatrix() {
           <div class="client-cell">
             <span class="avatar-chip">${initials(c.businessName) || "GM"}</span>
             <div>
-              <div class="cell-primary">${escapeHtml(c.businessName)}${freq === "Quarterly" ? ` <span class="freq-tag" title="Quarterly filer (QRMP)">Q</span>` : ""}</div>
+              <div class="cell-primary" title="${escapeHtml(c.businessName)}">${escapeHtml(c.businessName)}${freq === "Quarterly" ? ` <span class="freq-tag" title="Quarterly filer (QRMP)">Q</span>` : ""}</div>
               <div class="cell-sub font-mono">${escapeHtml(c.gstin)}</div>
             </div>
           </div>
