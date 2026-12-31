@@ -47,7 +47,7 @@ export function initAppChrome(session) {
     if (icon) icon.className = next === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
   });
 
-  buildSideBar(session);
+  if (session.role !== "customer") buildSideBar(session);
 }
 
 // Icon side bar shown on every signed-in page: [name, page, who, starts a new group, icon]

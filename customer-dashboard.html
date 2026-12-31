@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="assets/css/theme.css">
 <link rel="stylesheet" href="assets/css/dashboard.css">
 <link rel="stylesheet" href="assets/css/gm.css">
+<link rel="stylesheet" href="assets/css/tiles.css">
+<link rel="stylesheet" href="assets/css/customer.css">
 </head>
 <body>
 
@@ -33,108 +35,32 @@
     </div>
   </header>
 
+  <main class="cd-main">
 
-  <div class="app-main-wrap flex-grow-1 d-flex flex-column" style="min-width:0;">
-
-    <!-- Topbar -->
-    <header class="app-topbar">
-      <div class="d-flex align-items-center gap-3" style="min-width:0;">
-        <div class="fw-semibold" id="topbarWelcome">Welcome</div>
+    <section class="cd-company">
+      <div class="cd-head">
+        <div class="cd-logo" id="cdInitials" aria-hidden="true"></div>
+        <div class="cd-title">
+          <small>Welcome</small>
+          <h1 id="cdBusinessName">—</h1>
+        </div>
+        <span class="cd-status" id="cdStatus">—</span>
       </div>
-      <a href="party-invoice.html" class="btn btn-navy btn-sm ms-auto">+ Invoice</a>
-    </header>
+      <dl class="cd-grid">
+          <div class="cd-item"><dt>GSTIN</dt><dd id="cdGstin" class="font-mono">—</dd></div>
+          <div class="cd-item"><dt>Contact Person</dt><dd id="cdContact" class="">—</dd></div>
+          <div class="cd-item"><dt>Mobile</dt><dd id="cdMobile" class="font-mono">—</dd></div>
+          <div class="cd-item"><dt>Email</dt><dd id="cdEmail" class="">—</dd></div>
+          <div class="cd-item"><dt>GST Frequency</dt><dd id="cdFrequency" class="">—</dd></div>
+          <div class="cd-item wide"><dt>Address</dt><dd id="cdAddress" class="">—</dd></div>
+      </dl>
+    </section>
 
-    <!-- Main content -->
-    <main class="app-main">
+    <div class="cd-tiles">
+      <a class="gm-tile" href="party-invoice.html" style="--c:#4f46e5"><span class="face"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2ZM9 8h6M9 12h6"/></svg></span><b>Invoice</b></span></a>
+    </div>
 
-      <div class="ledger-card mb-3 p-3">
-        <h5 class="mb-1" id="cdBusinessName">—</h5>
-        <div class="small text-muted-soft">
-          GSTIN: <span class="font-mono" id="cdGstin">—</span>
-          &nbsp;·&nbsp; Frequency: <span id="cdFrequency">—</span>
-          &nbsp;·&nbsp; Status: <span id="cdStatus">—</span>
-        </div>
-      </div>
-
-      <!-- Stat cards -->
-      <div class="row g-3 mb-3">
-        <div class="col-6 col-md-3">
-          <div class="ledger-card stat-card fade-in stagger-1">
-            <div class="stat-icon badge-soft-warning"><i class="fa-solid fa-file-circle-exclamation"></i></div>
-            <div class="stat-value skeleton" id="statGstr1Pending">0</div>
-            <div class="stat-label">GSTR-1 Pending</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="ledger-card stat-card fade-in stagger-2">
-            <div class="stat-icon badge-soft-warning"><i class="fa-solid fa-file-circle-exclamation"></i></div>
-            <div class="stat-value skeleton" id="statGstr3bPending">0</div>
-            <div class="stat-label">GSTR-3B Pending</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="ledger-card stat-card fade-in stagger-3">
-            <div class="stat-icon badge-soft-danger"><i class="fa-solid fa-indian-rupee-sign"></i></div>
-            <div class="stat-value skeleton" id="statPaymentsPendingCount">0</div>
-            <div class="stat-label">Payments Pending</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="ledger-card stat-card fade-in stagger-4">
-            <div class="stat-icon badge-soft-danger"><i class="fa-solid fa-wallet"></i></div>
-            <div class="stat-value skeleton" id="statPaymentsPendingAmount">₹0</div>
-            <div class="stat-label">Amount Due</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row g-3">
-        <!-- GST Filing Status -->
-        <div class="col-lg-7">
-          <div class="ledger-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h6 class="mb-0">GST Filing Status — FY <span id="cdFyLabel"></span></h6>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-sm align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Period</th>
-                    <th>GSTR-1</th>
-                    <th>GSTR-3B</th>
-                  </tr>
-                </thead>
-                <tbody id="cdFilingBody">
-                  <tr><td colspan="3" class="text-center text-muted-soft py-4">Loading…</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Payments -->
-        <div class="col-lg-5">
-          <div class="ledger-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h6 class="mb-0">Pending Payments</h6>
-              <a href="#" id="cdViewStatementBtn" class="btn btn-navy btn-sm"><i class="fa-solid fa-file-invoice me-1"></i>View Statement</a>
-            </div>
-            <div id="cdPaymentsList">
-              <p class="text-center text-muted-soft py-4 mb-0">Loading…</p>
-            </div>
-          </div>
-
-          <div class="ledger-card p-3 mt-3">
-            <h6 class="mb-2">Recent Payments</h6>
-            <div id="cdPaymentHistory">
-              <p class="text-center text-muted-soft py-3 mb-0">Loading…</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </main>
-  </div>
+  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

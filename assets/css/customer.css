@@ -1,0 +1,19 @@
+/* Customer dashboard: company details card + Invoice tile */
+.cd-main{width:100%;max-width:980px;margin:0 auto;padding:32px 20px 48px}
+.cd-company{background:var(--surface);border-radius:20px;box-shadow:0 4px 14px #1c25601a;overflow:hidden}
+.cd-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:24px 28px;color:#fff;background:linear-gradient(110deg,#111b4d,#3b2f8f 55%,#0f7c8c)}
+.cd-logo{width:60px;height:60px;flex-shrink:0;border-radius:18px;background:#fff;color:#3b2f8f;display:grid;place-items:center;font:800 20px var(--font-display)}
+.cd-title{flex:1;min-width:180px}
+.cd-title small{display:block;font-size:12px;color:#ffd7a8}
+.cd-title h1{font-size:24px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.cd-status{padding:6px 16px;border-radius:30px;border:1px solid #ffffff55;background:#ffffff1f;font-size:13px;font-weight:600}
+.cd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 28px;margin:0;padding:26px 28px}
+.cd-item{min-width:0}
+.cd-item.wide{grid-column:1/-1;border-top:1px solid var(--border);padding-top:18px}
+.cd-item dt{font-size:12px;font-weight:600;color:var(--text-faint);margin-bottom:3px}
+.cd-item dd{margin:0;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+.cd-tiles{display:flex;justify-content:center;padding-top:32px}
+.cd-tiles .gm-tile{display:block;width:220px;color:var(--text-primary)}
+@media(max-width:720px){.cd-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.cd-main{padding:20px 14px 40px}.cd-head,.cd-grid{padding:18px}.cd-grid{grid-template-columns:1fr}.cd-tiles .gm-tile{width:100%}}
+.gm-header>.gm-brand{padding-left:20px}
