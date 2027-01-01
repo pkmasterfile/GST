@@ -74,3 +74,9 @@ body:not(.gm-rail-open) .gm-rail a:hover::after,body:not(.gm-rail-open) .gm-rail
   .gm-header{padding-right:12px}
 }
 @media print{.gm-rail,.gm-shade{display:none!important}body.gm-has-rail .app-main-wrap{margin-left:0}}
+
+/* softer light theme, less glare */
+:root:not([data-theme="dark"]){--bg-canvas:#e3e6ef;--surface:#eef0f6;--surface-raised:#eef0f6;--border:#cfd4e3;--border-strong:#bcc3d8;--text-faint:#5f688a;--bs-body-bg:#eef0f6;--bs-border-color:#cfd4e3}
+:root:not([data-theme="dark"]) body{background:radial-gradient(900px 500px at 0 0,#d6daf2,transparent),radial-gradient(900px 600px at 100% 100%,#d0e6e4,transparent),var(--bg-canvas);background-attachment:fixed}
+:root:not([data-theme="dark"]) .modal-content,:root:not([data-theme="dark"]) .offcanvas,:root:not([data-theme="dark"]) .dropdown-menu{background-color:var(--surface)}
+:root:not([data-theme="dark"]) .form-control,:root:not([data-theme="dark"]) .form-select{background-color:#f6f7fa}

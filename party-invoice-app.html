@@ -315,7 +315,7 @@ table.hs tr.t td{font-weight:700}
 .mp .mhd .a .co-info div{display:flex;flex-wrap:wrap;column-gap:5mm;font-size:8.4pt}
 .mp .co-info b{font-weight:700;overflow-wrap:anywhere}
 .mp .mhd .a .co-addr.fit{container-type:inline-size}
-.mp .mhd .a .co-addr.fit .al{white-space:nowrap;font-size:min(8.4pt,calc(100cqw / (var(--n) * .66)));line-height:1.35}
+.mp .mhd .a .co-addr.fit .al{white-space:normal;overflow-wrap:break-word;font-size:10pt;line-height:1.35}
 .mp .mhd .a .co-info{container-type:inline-size}
 .mp .mhd .a .co-info div:first-child{flex-wrap:nowrap;white-space:nowrap;column-gap:3mm;font-size:min(8.4pt,3.3cqw);min-width:0}
 .mp .mhd .a .co-info div:first-child span{white-space:nowrap;min-width:0}
@@ -509,6 +509,10 @@ header.top nav button{background:var(--card);border:1px solid var(--line2);borde
 header.top nav button:hover{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 header.top nav button.on{background:linear-gradient(110deg,#3b2f8f,#4f46e5);border-color:#4f46e5;color:#fff;box-shadow:0 6px 14px #4f46e54d}
 header.top nav button:focus-visible{outline:2px solid var(--acc)}
+/* softer light theme, less glare */
+:root:not([data-theme=dark]){--bg:#e3e6ef;--card:#eef0f6;--hover:#e6e9f3;--field:#f6f7fa;--line:#cfd4e3;--line2:#bcc3d8;--acc-soft:#dfe2fa}
+/* selected box: one line only */
+input:focus,select:focus,textarea:focus,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--acc)}
 @media screen and (min-width:960px){header.top nav{gap:10px;margin-right:-5px}header.top nav button{flex:1 0 auto;text-align:center}}
 
 /* rotating ring around the selected tab */
@@ -811,6 +815,10 @@ function fitPages(){
   if(aw<pw)el.style.zoom=(aw/pw).toFixed(3);
 }
 window.addEventListener('resize',()=>{if(PV)fitPages()});
+let oldTitles=null;
+const titleDocs=()=>{try{return parent!==window?[document,parent.document]:[document]}catch(e){return [document]}};
+window.addEventListener('beforeprint',()=>{if(!PV||oldTitles)return;const name='Invoice-'+String(PV.inv.no).replace(/[\\/:*?"<>|]+/g,'-');oldTitles=titleDocs().map(d=>[d,d.title]);oldTitles.forEach(([d])=>d.title=name)});
+window.addEventListener('afterprint',()=>{if(oldTitles){oldTitles.forEach(([d,t])=>d.title=t);oldTitles=null}});
 window.addEventListener('beforeprint',()=>{const e=$('#pages');if(e)e.style.zoom=''});
 window.addEventListener('afterprint',()=>{if(PV)fitPages()});
 function download(name,text,type){
