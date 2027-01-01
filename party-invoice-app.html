@@ -1521,23 +1521,25 @@ function gstrReport(pk){
   const out={r,invs,rows,issues,info,byRate:Object.values(byRate).sort((a,b)=>a.rate-b.rate),byHsn:Object.values(byHsn).sort((a,b)=>a.hsn.localeCompare(b.hsn)||a.rate-b.rate),taxable,igst,cgst,sgst,tax,total,reg,unreg,docs};
   g1Check(out);out.issues=[...new Set(out.issues)];return out;
 }
+const g1FyStart=m=>+m.slice(0,4)-(+m.slice(5,7)<4?1:0);
+const g1FyLabel=y=>y+'-'+String((y+1)%100).padStart(2,'0');
 function vGstr1(){
-  const opts=periodOptions();
-  if(!S.g1||!opts.some(o=>o[0]===S.g1))S.g1='m:'+(latestDate()||today()).slice(0,7);
-  const R=gstrReport(S.g1),c=DB.company,m=n=>fmt(n);
-  const th=(a)=>`<th class="${a||''}">`;
-  return `<h2>GSTR-1 and month-end GST</h2>
-  <div class="bar"><div class="grow"><label for="g1p">Period</label><select id="g1p">${opts.map(o=>`<option value="${o[0]}" ${o[0]===S.g1?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>
-  <button class="btn" data-act="gstr1json" style="align-self:end">Download GSTR-1 JSON</button><button class="btn sec" data-act="gstr1xlsx" style="align-self:end">Download Excel</button></div>
-  ${R.invs.length?'':'<div class="card empty">No invoices in '+esc(R.r.label)+'.</div>'}
-  ${R.invs.length?`<div class="stats"><div class="stat"><b>${R.invs.length}</b><span>Invoices</span></div><div class="stat"><b>₹ ${m(R.taxable)}</b><span>Taxable value</span></div><div class="stat"><b>₹ ${m(R.cgst)}</b><span>CGST</span></div><div class="stat"><b>₹ ${m(R.sgst)}</b><span>SGST</span></div><div class="stat"><b>₹ ${m(R.igst)}</b><span>IGST</span></div><div class="stat"><b>₹ ${m(R.tax)}</b><span>Total GST payable</span></div><div class="stat"><b>₹ ${m(R.total)}</b><span>Invoice value</span></div></div>
-  ${R.issues.length?`<div class="card" style="border-color:var(--bad)"><h3 style="color:var(--bad)">Fix these before downloading</h3><ul style="margin:0;padding-left:18px">${R.issues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<div class="card" style="border-color:var(--ok)"><b style="color:var(--ok)">All checks passed.</b> <span class="note">The JSON file is ready to download.</span></div>`}
-  ${R.info.map(x=>`<p class="note">${esc(x)}</p>`).join('')}
-  <h3>Registered and unregistered buyers</h3><div class="tblwrap" style="margin-bottom:14px"><table class="list"><thead><tr><th>Type</th><th class="r">Invoices</th><th class="r">Invoice value</th></tr></thead><tbody><tr><td>Registered buyers (B2B)</td><td class="r">${R.reg.n}</td><td class="r">${m(R.reg.v)}</td></tr><tr><td>Unregistered buyers (B2C)</td><td class="r">${R.unreg.n}</td><td class="r">${m(R.unreg.v)}</td></tr></tbody></table></div>
-  <h3>Rate-wise GST</h3><div class="tblwrap" style="margin-bottom:14px"><table class="list"><thead><tr><th>GST rate</th><th class="r">Taxable value</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th><th class="r">Total GST</th></tr></thead><tbody>${R.byRate.map(x=>`<tr><td>${x.rate}%</td><td class="r">${m(x.taxable)}</td><td class="r">${m(x.cgst)}</td><td class="r">${m(x.sgst)}</td><td class="r">${m(x.igst)}</td><td class="r">${m(r2(x.cgst+x.sgst+x.igst))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r"><b>${m(R.taxable)}</b></td><td class="r"><b>${m(R.cgst)}</b></td><td class="r"><b>${m(R.sgst)}</b></td><td class="r"><b>${m(R.igst)}</b></td><td class="r"><b>${m(R.tax)}</b></td></tr></tbody></table></div>
-  <h3>HSN/SAC summary</h3><div class="tblwrap" style="margin-bottom:14px"><table class="list"><thead><tr><th>HSN/SAC</th><th>Unit</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Taxable value</th><th class="r">CGST</th><th class="r">SGST</th><th class="r">IGST</th></tr></thead><tbody>${R.byHsn.map(x=>`<tr><td>${esc(x.hsn)}</td><td>${esc(x.uqc)}</td><td class="r">${x.qty?m(x.qty):'-'}</td><td class="r">${x.rate}%</td><td class="r">${m(x.taxable)}</td><td class="r">${m(x.cgst)}</td><td class="r">${m(x.sgst)}</td><td class="r">${m(x.igst)}</td></tr>`).join('')}</tbody></table></div>
-  <h3>Documents issued</h3><div class="tblwrap"><table class="list"><thead><tr><th>From</th><th>To</th><th class="r">Invoices</th></tr></thead><tbody>${R.docs.map(d=>`<tr><td>${esc(d.from)}</td><td>${esc(d.to)}</td><td class="r">${d.count}</td></tr>`).join('')}</tbody></table></div>
-  `:''}`;
+  if(!S.g1)S.g1='m:'+(latestDate()||today()).slice(0,7);
+  const kind=S.g1.slice(0,2),fy=g1FyStart(S.g1.slice(2));
+  const years=[...new Set([fy,g1FyStart(today().slice(0,7)),...DB.invoices.map(i=>g1FyStart(i.date.slice(0,7)))])].sort((a,b)=>b-a);
+  const months=Array.from({length:12},(_,n)=>addM(fy+'-04',n));
+  const opts=[...months.map(m=>['m:'+m,mlabel(m)]),...[0,3,6,9].map(n=>['q:'+months[n],'Quarter '+mlabel(months[n]).slice(0,3)+' – '+mlabel(months[n+2]).slice(0,3)])];
+  const R=gstrReport(S.g1),n=R.invs.length;
+  return `<h2>GSTR-1</h2>
+  <div class="card" style="max-width:520px;margin-inline:auto">
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px"><label for="g1fy">Financial year</label><select id="g1fy" data-kind="${kind}">${years.map(y=>`<option value="${y}" ${y===fy?'selected':''}>${g1FyLabel(y)}</option>`).join('')}</select></div>
+      <div style="flex:1;min-width:160px"><label for="g1p">Month</label><select id="g1p">${opts.map(o=>`<option value="${o[0]}" ${o[0]===S.g1?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>
+    </div>
+    <p class="note">${n?n+' invoice(s) in '+esc(R.r.label):'No invoices in '+esc(R.r.label)}</p>
+    <button class="btn" data-act="gstr1xlsx" style="width:100%" ${n&&!R.issues.length?'':'disabled'}>Download Excel</button>
+  </div>
+  ${R.issues.length?`<div class="card" style="border-color:var(--bad);max-width:520px;margin-inline:auto"><h3 style="color:var(--bad)">Fix these before downloading</h3><ul style="margin:0;padding-left:18px">${R.issues.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`;
 }
 
 /* minimal .xlsx writer (no library, works offline) */
@@ -1607,17 +1609,33 @@ function exportGstr1(){
   const R=gstrReport(S.g1),c=DB.company;
   if(!R.rows.length){toast('No invoices in this period');return}
   if(R.issues.length){toast('Fix the issues shown in red first');return}
-  const head=['Invoice Number','GSTIN','Customer Name','Invoice Date','Taxable Amount','IGST','CGST','SGST','Total','Place of Supply','Reverse Charge','HSN/SAC Code','Qty','UQC'];
-  const b2b=R.rows.map(x=>[x.no,x.gstin,x.name,fdmy(x.date),x.txval,x.igst,x.cgst,x.sgst,x.val,x.pos+' - '+(STATES[x.pos]||''),'N',x.hsn,x.qty,x.uqc]);
   const title=h=>xlsxTitle(h,'Period: '+R.r.label);
-  const blob=makeXlsx([{name:'B2B',widths:[18,19,30,14,15,13,13,13,15,22,10,13,10,22],title:title('GSTR-1 invoice details'),
-      blocks:[{cols:'cctcmmmmmtccmt',head,rows:b2b,total:['Total','','','',R.taxable,R.igst,R.cgst,R.sgst,R.total]}]},
-    {name:'Summary',widths:[30,18,22,14,16,14,14,14],title:title('GSTR-1 summary'),blocks:[
-      {cols:'tn',head:['Invoices','Count'],rows:[['Registered (B2B) invoices',R.reg.n],['Unregistered (B2C) invoices',R.unreg.n]],total:['Total invoices',R.invs.length]},
-      {cols:'tm',head:['Particulars','Amount (₹)'],rows:[['Taxable value',R.taxable],['CGST',R.cgst],['SGST',R.sgst],['IGST',R.igst],['Total GST',R.tax]],total:['Invoice value',R.total]},
-      {label:'Rate-wise GST',cols:'cmmmm',head:['GST rate','Taxable value (₹)','CGST (₹)','SGST (₹)','IGST (₹)'],rows:R.byRate.map(x=>[x.rate+'%',x.taxable,x.cgst,x.sgst,x.igst]),total:['Total',R.taxable,R.cgst,R.sgst,R.igst]},
-      {label:'HSN/SAC summary',cols:'cccmmmmm',head:['HSN/SAC','GST rate','UQC','Qty','Taxable value (₹)','CGST (₹)','SGST (₹)','IGST (₹)'],rows:R.byHsn.map(x=>[x.hsn,x.rate+'%',x.uqc,x.qty,x.taxable,x.cgst,x.sgst,x.igst]),total:['Total','','','',R.taxable,R.cgst,R.sgst,R.igst]},
-      {label:'Documents issued',cols:'ccn',head:['Documents from','Documents to','Invoices'],rows:R.docs.map(d=>[d.from,d.to,d.count])}]}]);
+  const sum=(list,k)=>r2(list.reduce((a,x)=>a+(+x[k]||0),0));
+  const pos=p=>p+' - '+(STATES[p]||'');
+  /* invoice sheets: one row per invoice + HSN + rate; invoice value counted once in the total */
+  const invSheet=(name,list,reg)=>{
+    const once=r2([...new Map(list.map(x=>[x.no,x.val])).values()].reduce((a,v)=>a+v,0));
+    const head=['Invoice Number',...(reg?['GSTIN']:[]),'Customer Name','Invoice Date','Taxable Amount','IGST','CGST','SGST','Total','Place of Supply','Reverse Charge','HSN/SAC Code','Qty','UQC','Rate %'];
+    const rows=list.map(x=>[x.no,...(reg?[x.gstin]:[]),x.name,fdmy(x.date),x.txval,x.igst,x.cgst,x.sgst,x.val,pos(x.pos),'N',x.hsn,x.qty,x.uqc,x.rate]);
+    const total=['Total',...(reg?['']:[]),'','',sum(list,'txval'),sum(list,'igst'),sum(list,'cgst'),sum(list,'sgst'),once];
+    return {name,widths:[18,...(reg?[19]:[]),30,14,15,13,13,13,15,22,10,13,10,22,9],title:title(name+' invoice details'),
+      blocks:[{cols:(reg?'cc':'c')+'tcmmmmmtccmtn',head,rows,total:rows.length?total:null}]};
+  };
+  const j=g1Build(R).json,h=j.hsn||{};
+  const hsnRows=(h.data?h.data.map(x=>['All',x]):[...(h.hsn_b2b||[]).map(x=>['B2B',x]),...(h.hsn_b2c||[]).map(x=>['B2C',x])])
+    .map(([t,x])=>({t,...x,iamt:x.iamt||0,camt:x.camt||0,samt:x.samt||0}));
+  const hsnSheet={name:'HSN',widths:[8,13,32,10,12,9,16,13,13,13,16],title:title('HSN/SAC details'),blocks:[{cols:'ctccnnmmmmm',
+    head:['Type','HSN/SAC','Description','UQC','Qty','Rate %','Taxable Amount','IGST','CGST','SGST','Total Value'],
+    rows:hsnRows.map(x=>[x.t,x.hsn_sc,x.user_desc||'',x.uqc,x.qty,x.rt,x.txval,x.iamt,x.camt,x.samt,r2(x.txval+x.iamt+x.camt+x.samt)]),
+    total:['Total','','','','','',sum(hsnRows,'txval'),sum(hsnRows,'iamt'),sum(hsnRows,'camt'),sum(hsnRows,'samt'),r2(sum(hsnRows,'txval')+sum(hsnRows,'iamt')+sum(hsnRows,'camt')+sum(hsnRows,'samt'))]}]};
+  /* this app has no credit / debit note entry yet, so the sheet carries headings only */
+  const cdnSheet={name:'CN-DN',widths:[18,19,30,14,12,18,14,15,13,13,13,15],title:title('Credit / Debit notes'),blocks:[{cols:'cctccccmmmmm',
+    head:['Note Number','GSTIN','Customer Name','Note Date','Note Type','Original Invoice No','Original Date','Taxable Amount','IGST','CGST','SGST','Total'],rows:[]}]};
+  const docSheet={name:'Documents',widths:[32,18,18,14,12,12],title:title('Documents issued'),blocks:[{cols:'tccnnn',
+    head:['Nature of Document','From','To','Total Number','Cancelled','Net Issued'],
+    rows:R.docs.map(d=>['Invoices for outward supply',d.from,d.to,d.total,d.total-d.count,d.count]),
+    total:['Total','','',sum(R.docs,'total'),sum(R.docs,'total')-sum(R.docs,'count'),sum(R.docs,'count')]}]};
+  const blob=makeXlsx([invSheet('B2B',R.rows.filter(x=>x.gstin),true),invSheet('B2C',R.rows.filter(x=>!x.gstin),false),hsnSheet,cdnSheet,docSheet]);
   download('GSTR1_'+c.gstin+'_'+R.r.label.replace(/[^A-Za-z0-9]+/g,'-')+'.xlsx',blob,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   toast('GSTR-1 Excel downloaded');
 }
@@ -1776,6 +1794,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='mf'){S.month=t.value;render();return}
   if(t.id==='g1p'){S.g1=t.value;render();return}
+  if(t.id==='g1fy'){const k=t.dataset.kind,mo=S.g1.slice(7),y=+t.value+(+mo<4?1:0);S.g1=k+y+'-'+mo;render();return}
   if(t.dataset.accent&&PV){DB.settings.accent=t.value;save();drawPreview();return}
   if(t.dataset.hide&&PV){DB.settings.hideEmpty=t.checked;save();drawPreview();return}
   if(t.dataset.ps&&PV){DB.settings.print={...PS(),[t.dataset.ps]:t.checked};save();drawPreview();return}
