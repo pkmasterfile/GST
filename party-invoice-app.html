@@ -522,6 +522,12 @@ header.top nav button{position:relative}
 header.top nav button.on::after{content:"";position:absolute;inset:-5px;border-radius:40px;padding:2px;background:conic-gradient(from var(--ring),#8e959f,#c9ced6,#f4f6f8,#aab1bb,#8e959f);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:ringspin 2.2s linear infinite}
 @keyframes ringspin{to{--ring:360deg}}
 @media(prefers-reduced-motion:reduce){header.top nav button.on::after{animation:none}}
+.mp .mhd .a .co-list{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);column-gap:1.5mm;margin-top:1mm;font-size:8.4pt;line-height:1.4}
+.mp .mhd .a .co-list b{font-weight:700;overflow-wrap:anywhere}
+/* smaller logo leaves more room for the company details */
+.mp .mhd .a img{width:32mm!important;height:auto!important;max-height:22mm;max-width:32mm;object-fit:contain}
+.mp .mhd .a .co-list{grid-template-columns:max-content max-content;column-gap:3.5mm;font-size:8pt;line-height:1.55}
+.mp .mhd .a .co-list span{white-space:nowrap}
 </style>
 </head>
 <body style="">
@@ -653,7 +659,7 @@ function calc(inv){
 /* ---------- invoice sheet (Tally-style) ---------- */
 const nl=s=>esc(s).replace(/\n/g,'<br>');
 /* company address: each typed line stays on one line (font shrinks to fit); very long lines wrap normally */
-const addrLines=s=>{const L=String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const n=Math.max(1,...L.map(x=>x.length));return n<=90?`<div class="co-addr fit" style="--n:${n}">${L.map(x=>`<div class="al">${esc(x)}</div>`).join('')}</div>`:`<div class="co-addr">${nl(s)}</div>`};
+const addrLines=s=>{const L=String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const n=Math.max(1,...L.map(x=>x.length));return n<=90?`<div class="co-addr fit" style="--n:${n}">${L.map(x=>`<div class="al">${esc(x).replace(/[^\s,]+-\s?\d{3}\s?\d{3}/g,m=>`<span style="white-space:nowrap">${m}</span>`)}</div>`).join('')}</div>`:`<div class="co-addr">${nl(s)}</div>`};
 const stateText=p=>{const c=String(p&&p.code||''),n=STATES[c]||(p&&p.state)||'';return n&&c?n+' ('+c+')':n};
 function partyBlock(p){return `<b>${esc(p.name)}</b><br>${nl(p.addr)}<table class="kv"><tr><td>GSTIN/UIN</td><td>: ${esc(p.gstin||'')}</td></tr><tr><td>State Name</td><td>: ${esc(p.state)}, Code : ${esc(p.code)}</td></tr></table>`}
 function sheet(inv,label){
@@ -782,7 +788,7 @@ function sheetModern(inv,label,pg){
   const hsH=t.inter?'<tr><th>HSN/SAC</th><th>Taxable</th><th>Rate</th><th>IGST</th><th>Total tax</th></tr>':'<tr><th>HSN/SAC</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>Total tax</th></tr>';
   const hsR=t.groups.map(g=>t.inter?`<tr><td>${esc(g.hsn)}</td><td>${fmt(g.taxable)}</td><td>${g.rate}%</td><td>${fmt(g.igst)}</td><td>${fmt(g.tax)}</td></tr>`:`<tr><td>${esc(g.hsn)}</td><td>${fmt(g.taxable)}</td><td><span class="fx"><i>${g.rate/2}%</i><b>${fmt(g.cgst)}</b></span></td><td><span class="fx"><i>${g.rate/2}%</i><b>${fmt(g.sgst)}</b></span></td><td>${fmt(g.tax)}</td></tr>`).join('');
   return `<div class="page mp" style="--ac:#000"><div class="msheet${pg.flow?' flow':''}">
-<div class="mhd"><div class="a">${c.logo&&PS().logo?`<img src="${c.logo}" alt="">`:''}<div><h1 style="--n:${String(c.name||'').length||1}">${esc(c.name)}</h1>${addrLines(c.addr)}<div class="co-info">${[[['GSTIN',c.gstin],['Mobile',[c.contact,c.contact2].filter(Boolean).join(' / ')]],[['Mail',c.email],['PAN',String(c.pan||'').toUpperCase()]]].map(g=>`<div>${g.filter(r=>r[1]).map(r=>`<span>${r[0]} : <b>${esc(r[1])}</b></span>`).join('')}</div>`).join('')}</div></div></div>
+<div class="mhd"><div class="a">${c.logo&&PS().logo?`<img src="${c.logo}" alt="">`:''}<div><h1 style="--n:${String(c.name||'').length||1}">${esc(c.name)}</h1>${addrLines(c.addr)}<div class="co-list">${[['Mail',c.email],['Mobile',[c.contact,c.contact2].filter(Boolean).join(' / ')],['GSTIN',c.gstin],['PAN',String(c.pan||'').toUpperCase()]].filter(r=>r[1]).map(r=>`<span>${r[0]} : <b>${esc(r[1])}</b></span>`).join('')}</div></div></div>
 <div class="b"><div class="ttl2"><b>TAX INVOICE</b>${label?`<span>${label}</span>`:''}</div><div class="nd"><div><small>Invoice No.</small><b style="white-space:nowrap;font-size:${noSize(inv.no)}pt">${esc(inv.no)}</b></div><div><small>Invoice Date</small><b>${fdate(inv.date)}</b></div></div></div></div>
 ${pg.first?`${meta.length?`<div class="mmeta">${meta.map(m=>`<div class="${m[2]}" style="grid-column:span ${m[3]}"><small>${m[0]}</small><b>${esc(m[1]||'')}</b></div>`).join('')}</div>`:''}
 <div class="mparties">${pb('Bill to',b)}${pb('Ship to',s)}</div>
