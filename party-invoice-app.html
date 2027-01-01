@@ -601,7 +601,7 @@ function seed(){
 let DB=(()=>{try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.company&&d.invoices)return d}}catch(e){}return seed()})();
 if(!DB.settings)DB.settings={nextNo:1,roundOff:false};
 delete DB.lock;
-const isLocked=()=>!!LOCK&&!S.editCo;
+const isLocked=()=>(PARTY?!!DB.settings.coSaved:!!LOCK)&&!S.editCo;
 function applyLock(){const l=LOCK;if(!l||!l.c)return;LOCK_FIELDS.forEach(f=>{DB.company[f]=l.c[f]||''})}
 applyLock();
 let lastRaw=null;try{lastRaw=localStorage.getItem(KEY)}catch(e){}
@@ -1287,7 +1287,7 @@ function vMaster(kind){
 function vCompany(){
   const c=DB.company,lk=isLocked(),dis=lk?' disabled':'';
   const f=(k,l,span,ta)=>`<div class="${span?'span2':''}"><label for="co-${k}">${l}</label>${ta?`<textarea id="co-${k}" data-co="${k}"${dis}>${esc(c[k])}</textarea>`:`<input id="co-${k}" data-co="${k}"${dis} value="${esc(c[k])}">`}</div>`;
-  const lockCard=lk?'':(S.editCo?`<div class="card" style="border-color:var(--acc)"><p class="note" style="margin:0">Edit mode is on. Change the details and press <b>Save</b> to lock them again.</p></div>`:'');
+  const lockCard=lk?'':(S.editCo?`<div class="card" style="border-color:var(--acc)"><p class="note" style="margin:0">Edit mode is on. Change the details and press <b>Save</b> to keep the changes.</p></div>`:'');
   return `<h2>Company details</h2>${lockCard}${companyReady()?'':'<div class="card" style="border-color:var(--acc)"><b>Start here.</b> Fill your business name and GSTIN first. They print on every invoice and go into your GSTR-1 file. The state is taken from the GSTIN.</div>'}<div class="card"><div class="grid">${f('name','Business name',1)}${f('addr','Address',1,1)}<div><label for="co-gstin">GSTIN</label><input id="co-gstin" data-co="gstin"${dis} maxlength="15" autocomplete="off" style="text-transform:uppercase" value="${esc(c.gstin)}"><div class="warn" id="co-gst-msg" style="min-height:16px"></div></div><div><label for="co-code">State</label><select id="co-code" data-co="code"${dis}>${stateOpts(c.code)}</select></div>${f('contact','Mobile')}${f('contact2','Additional mobile')}${f('pan','PAN')}${f('email','E-mail')}</div></div>
   <div class="card"><h3>Bank details</h3><div class="grid">${f('bank','Bank name')}${f('branch','Bank branch')}${f('acno','Bank account no.')}${f('ifsc','Bank branch IFSC')}${f('decl','Declaration',1,1)}${f('terms','Terms of sale (one point per line, blank = standard terms)',1,1)}</div></div>
   <div class="card"><h3>Digital signature</h3><p class="note" style="margin-top:0">Prints above Authorised Signatory.</p><div class="bar" style="margin:0"><input type="file" id="co-signfile" accept="image/*"${dis}><button class="btn sec sm" id="sign-def"${dis}>Use standard signature</button><button class="btn sec sm" id="sign-off"${dis}>No signature</button></div></div>
@@ -1714,12 +1714,14 @@ document.addEventListener('click',e=>{
     case 'cosave':{
       if(isLocked()){toast('Already saved and locked. Press Edit to change.');break}
       if(!companyReady()){toast('Fill business name and a valid GSTIN first');break}
+      if(PARTY){DB.settings.coSaved=true;S.editCo=false;save();render();toast('Company details saved.');break}
       const snap={};LOCK_FIELDS.forEach(f=>snap[f]=DB.company[f]||'');
       const fin=(s0,h0,v0)=>{LOCK={v:v0,id:(LOCK&&LOCK.id)||String(snap.gstin).toLowerCase().replace(/[^a-z0-9]/g,''),s:s0,h:h0,c:snap,t:Date.now()};S.editCo=false;try{const z=JSON.stringify(LOCK);localStorage.setItem('a1invoice.lock',z);localStorage.setItem('a1invoice.lock.'+LOCK.id,z)}catch(e){}save();render();toast('Company details saved and locked.')};
       if(LOCK&&LOCK.h)fin(LOCK.s,LOCK.h,LOCK.v);else setAdmin((s0,h0)=>fin(s0,h0,2));
       break}
     case 'coedit':
       if(!isLocked()){toast('Details are open for editing. Press Save when done.');break}
+      if(PARTY){S.editCo=true;render();toast('Change the details, then press Save.');break}
       askAdmin('Enter the admin user ID and password to edit company details.',()=>{S.editCo=true;render();toast('Edit mode on. Change details, then press Save.')});break;
     case 'dllock':dlLocked();break;
     case 'psopen':PV.psOpen=!PV.psOpen;drawPreview();break;
