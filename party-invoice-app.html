@@ -528,6 +528,8 @@ header.top nav button.on::after{content:"";position:absolute;inset:-5px;border-r
 .mp .mhd .a img{width:32mm!important;height:auto!important;max-height:22mm;max-width:32mm;object-fit:contain}
 .mp .mhd .a .co-list{grid-template-columns:max-content max-content;column-gap:3.5mm;font-size:8pt;line-height:1.55}
 .mp .mhd .a .co-list span{white-space:nowrap}
+/* each typed address line stays on one line; shrinks only as much as needed */
+.mp .mhd .a .co-addr.fit .al{white-space:nowrap;font-size:min(10pt,calc(98cqw / var(--em)))}
 </style>
 </head>
 <body style="">
@@ -659,7 +661,7 @@ function calc(inv){
 /* ---------- invoice sheet (Tally-style) ---------- */
 const nl=s=>esc(s).replace(/\n/g,'<br>');
 /* company address: each typed line stays on one line (font shrinks to fit); very long lines wrap normally */
-const addrLines=s=>{const L=String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const n=Math.max(1,...L.map(x=>x.length));return n<=90?`<div class="co-addr fit" style="--n:${n}">${L.map(x=>`<div class="al">${esc(x).replace(/[^\s,]+-\s?\d{3}\s?\d{3}/g,m=>`<span style="white-space:nowrap">${m}</span>`)}</div>`).join('')}</div>`:`<div class="co-addr">${nl(s)}</div>`};
+const addrLines=s=>{const L=String(s||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const n=Math.max(1,...L.map(x=>x.length));return n<=90?`<div class="co-addr fit" style="--n:${n}">${L.map(x=>`<div class="al" style="--em:${textEm(x)}">${esc(x).replace(/[^\s,]+-\s?\d{3}\s?\d{3}/g,m=>`<span style="white-space:nowrap">${m}</span>`)}</div>`).join('')}</div>`:`<div class="co-addr">${nl(s)}</div>`};
 const stateText=p=>{const c=String(p&&p.code||''),n=STATES[c]||(p&&p.state)||'';return n&&c?n+' ('+c+')':n};
 function partyBlock(p){return `<b>${esc(p.name)}</b><br>${nl(p.addr)}<table class="kv"><tr><td>GSTIN/UIN</td><td>: ${esc(p.gstin||'')}</td></tr><tr><td>State Name</td><td>: ${esc(p.state)}, Code : ${esc(p.code)}</td></tr></table>`}
 function sheet(inv,label){
@@ -802,6 +804,7 @@ ${footBox(c)}
 
 /* ---------- preview / print / export ---------- */
 let PV=null;
+function textEm(t){const c=textEm.c||(textEm.c=document.createElement('canvas').getContext('2d'));c.font='100px Arial, Helvetica, sans-serif';return Math.max(1,c.measureText(t).width/100).toFixed(2)}
 function openPreview(inv){
   PV={inv,sel:[false,false,false]};drawPreview();
   $('#printRoot').hidden=false;document.body.style.overflow='hidden';
