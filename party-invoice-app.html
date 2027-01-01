@@ -530,6 +530,11 @@ header.top nav button.on::after{content:"";position:absolute;inset:-5px;border-r
 .mp .mhd .a .co-list span{white-space:nowrap}
 /* each typed address line stays on one line; shrinks only as much as needed */
 .mp .mhd .a .co-addr.fit .al{white-space:nowrap;font-size:min(10pt,calc(98cqw / var(--em)))}
+/* soft paid / part-paid rows: pale tint with a thin colour strip */
+:root:not([data-theme=dark]) table.list tbody tr.paid td,:root:not([data-theme=dark]) table.list tbody tr.paid:hover td{background:#d5e9dc}
+:root:not([data-theme=dark]) table.list tbody tr.part td,:root:not([data-theme=dark]) table.list tbody tr.part:hover td{background:#f0e6cf}
+table.list tbody tr.paid td:first-child{box-shadow:inset 3px 0 0 #3f8f6b}
+table.list tbody tr.part td:first-child{box-shadow:inset 3px 0 0 #b8893a}
 </style>
 </head>
 <body style="">
